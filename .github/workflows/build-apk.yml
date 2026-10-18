@@ -21,6 +21,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate bundled food database
+        run: python3 tools/check_foods.py
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:

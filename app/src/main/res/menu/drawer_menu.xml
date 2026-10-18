@@ -11,6 +11,9 @@
             android:id="@+id/menu_products"
             android:title="@string/menu_products" />
         <item
+            android:id="@+id/menu_store_db"
+            android:title="@string/menu_store_db" />
+        <item
             android:id="@+id/menu_dishes"
             android:title="@string/menu_dishes" />
         <item

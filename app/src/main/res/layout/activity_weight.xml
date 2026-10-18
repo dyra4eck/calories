@@ -83,28 +83,6 @@
             style="?attr/materialButtonOutlinedStyle"
             android:text="@string/weight_history" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/measurementsButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:layout_weight="1"
-                style="?attr/materialButtonOutlinedStyle"
-                android:text="@string/measurements_button" />
-
-            <Button
-                android:id="@+id/photosButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                style="?attr/materialButtonOutlinedStyle"
-                android:text="@string/photos_button" />
-        </LinearLayout>
 
         <!-- Фактический расход энергии по данным еда + вес -->
         <TextView

@@ -98,7 +98,8 @@ object OnlineSearchDialog {
             .show()
     }
 
-    private fun runSearch(activity: Activity, query: String, onPicked: (Product) -> Unit) {
+    /** Сразу искать query, без окна ввода (из строки «Искать в интернете» в подсказках). */
+    fun runSearch(activity: Activity, query: String, onPicked: (Product) -> Unit) {
         val progress = showProgressDialog(activity, R.string.online_search_progress)
         FoodFacts.search(query) { results ->
             if (activity.isFinishing || !progress.isShowing) return@search

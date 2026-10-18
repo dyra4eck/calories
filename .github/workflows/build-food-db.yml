@@ -1,0 +1,40 @@
+name: Build store food database
+
+# Офлайн-база магазинных товаров (Open Food Facts, Россия) для приложения.
+# Публикуется в отдельный pre-release «food-db», чтобы проверка обновлений
+# приложения (releases/latest) её не видела.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 1 * *"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Open Food Facts export
+        run: |
+          curl -fSL --retry 3 --retry-delay 30 -o off.csv.gz \
+            https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz
+          ls -lh off.csv.gz
+
+      - name: Build database
+        run: python3 tools/build_off_db.py off.csv.gz out
+
+      - name: Publish to the food-db release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view food-db > /dev/null 2>&1; then
+            gh release create food-db --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "База магазинных товаров" \
+              --notes "Офлайн-база товаров из российских магазинов для приложения. Данные: Open Food Facts (openfoodfacts.org), лицензия ODbL. Обновляется автоматически раз в месяц."
+          fi
+          gh release upload food-db out/off_ru.db.gz out/off_ru.meta.json --clobber

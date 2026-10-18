@@ -12,7 +12,7 @@
     <string name="entry_macros">Б %1$s • Ж %2$s • У %3$s</string>
     <string name="empty_day">Пока нет записей.\nНайдите продукт в поиске ниже или отсканируйте штрих-код.</string>
     <string name="name_hint">Название</string>
-    <string name="search_hint">Найти в базе продуктов</string>
+    <string name="search_hint">Найти продукт: гречка, творог 5…</string>
     <string name="menu_title">Меню</string>
     <string name="menu_stats">📊 Статистика</string>
     <string name="menu_weight">⚖️ Вес и параметры</string>
@@ -39,7 +39,7 @@
     <string name="delete">Удалить</string>
     <string name="edit_entry">Изменить запись</string>
     <string name="goal_title">Цели на день</string>
-    <string name="goals_hint">Калории обязательны; БЖУ — по желанию (пусто или 0 — без цели). Пустые калории тренировочного профиля отключают его — в дни тренировок действуют обычные цели.</string>
+    <string name="goals_hint">Калории обязательны; БЖУ — по желанию (пусто или 0 — без цели).</string>
     <string name="protein_label">Белки:</string>
     <string name="fat_label">Жиры:</string>
     <string name="carbs_label">Углеводы:</string>
@@ -113,12 +113,7 @@
     <string name="dish_component_line">• %1$s — %2$s г</string>
     <string name="dish_totals">Итого: %1$d ккал • Б %2$s • Ж %3$s • У %4$s (%5$s г)</string>
     <string name="protein_per_kg_hint">Белок, г/кг веса</string>
-    <string name="train_day_on">Сегодня — тренировочный день 🏋️</string>
-    <string name="train_day_off">Тренировочный день снят</string>
-    <string name="goal_profile_normal">Обычный день</string>
-    <string name="goal_profile_train">Тренировочный</string>
-    <string name="apply_normal_days">Обычные дни</string>
-    <string name="apply_train_days">Тренировочные</string>
+    <string name="apply_goals_ok">Установить</string>
     <string name="menu_csv">📄 Экспорт дневника в CSV</string>
 
     <string-array name="meals">
@@ -165,37 +160,6 @@
     <string name="tdee_apply">Пересчитать цели от фактического расхода</string>
     <string name="tdee_plans_title">По фактическому расходу</string>
 
-    <string name="measurements_title">Замеры тела</string>
-    <string name="measurements_button">📏 Замеры</string>
-    <string name="measurements_hint">Обхваты в сантиметрах. Замеряйте раз в 1–2 недели в одно и то же время дня.</string>
-    <string name="measure_add">Записать замер</string>
-    <string name="measure_cm_hint">Обхват, см</string>
-    <string name="measure_current">Последний: %1$s см (%2$s)</string>
-    <string name="measure_no_data">Замеров пока нет</string>
-    <string name="measure_invalid">Введите обхват в см (число больше 0)</string>
-
-    <string name="photos_title">Фото прогресса</string>
-    <string name="photos_button">📸 Фото</string>
-    <string name="photos_hint">Снимайте раз в неделю в одинаковой позе и освещении — так прогресс виднее всего.</string>
-    <string name="photos_empty">Фото пока нет.\nДобавьте первый снимок — через месяц будет с чем сравнить.</string>
-    <string name="photo_add">Добавить фото</string>
-    <string name="photo_compare">Было / стало</string>
-    <string name="photo_compare_title">Было → стало</string>
-    <string name="photo_before">Было</string>
-    <string name="photo_after">Стало</string>
-    <string name="photo_need_two">Нужно хотя бы два фото</string>
-    <string name="photo_delete_confirm">Удалить это фото?</string>
-    <string name="photo_error">Не удалось добавить фото</string>
-
-    <string-array name="measure_types">
-        <item>Шея</item>
-        <item>Плечи</item>
-        <item>Грудь</item>
-        <item>Бицепс</item>
-        <item>Талия</item>
-        <item>Бедро</item>
-        <item>Голень</item>
-    </string-array>
 
     <string name="calc_macros">Рассчитать КБЖУ</string>
     <string name="calc_need_profile">Сначала заполните параметры тела</string>
@@ -262,4 +226,30 @@
     <string name="protein_hint">Белки, г</string>
     <string name="fat_hint">Жиры, г</string>
     <string name="carbs_hint">Углеводы, г</string>
+
+    <!-- Поиск по всем базам -->
+    <string name="source_mine">★ мой</string>
+    <string name="source_basic">база</string>
+    <string name="source_store">магазин</string>
+    <string name="hit_details">%1$s ккал • Б %2$s • Ж %3$s • У %4$s · %5$s</string>
+    <string name="search_online_row">🌐 Искать «%s» в интернете</string>
+    <string name="search_download_row">🛒 Больше товаров — скачать базу магазинных продуктов</string>
+
+    <!-- База магазинных товаров -->
+    <string name="menu_store_db">🛒 База магазинных товаров</string>
+    <string name="store_db_title">База магазинных товаров</string>
+    <string name="store_db_offer">Офлайн-база товаров из российских магазинов: %1$d шт., скачивание %2$s МБ (обновлена %3$s).
+
+С ней поиск находит магазинные продукты, а сканер штрих-кодов работает без интернета. Лучше скачивать по Wi-Fi.</string>
+    <string name="store_db_installed">Установлена: %1$d товаров (обновлена %2$s).</string>
+    <string name="store_db_attribution">Данные: Open Food Facts (openfoodfacts.org), лицензия ODbL. Значения вносят пользователи — проверяйте КБЖУ по упаковке.</string>
+    <string name="store_db_download">Скачать</string>
+    <string name="store_db_update">Обновить</string>
+    <string name="store_db_checking">Проверяем базу на сервере…</string>
+    <string name="store_db_unavailable">Не удалось получить базу. Проверьте интернет и попробуйте позже.</string>
+    <string name="store_db_downloading">Загрузка: %d%%</string>
+    <string name="store_db_ready">База магазинных товаров установлена</string>
+    <string name="store_db_failed">Загрузка не удалась — старая база (если была) не тронута</string>
+    <string name="store_db_deleted">База магазинных товаров удалена</string>
+    <string name="store_found">Найдено в базе магазинных товаров — проверьте КБЖУ перед сохранением</string>
 </resources>

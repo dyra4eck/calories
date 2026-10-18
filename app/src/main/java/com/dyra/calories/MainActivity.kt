@@ -60,7 +60,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var proteinPerKgText: TextView
     private lateinit var waterText: TextView
     private lateinit var waterProgress: ProgressBar
-    private lateinit var trainDayButton: TextView
     private lateinit var chipScroll: HorizontalScrollView
     private lateinit var chipGroup: ChipGroup
     private lateinit var entryList: RecyclerView
@@ -163,18 +162,6 @@ class MainActivity : AppCompatActivity() {
         setUpSwipes()
 
         findViewById<View>(R.id.waterAddButton).setOnClickListener { addWater(250) }
-        trainDayButton = findViewById(R.id.trainDayButton)
-        trainDayButton.setOnClickListener {
-            val newState = !store.isTrainingDay(date)
-            store.setTrainingDay(date, newState)
-            Toast.makeText(
-                this,
-                if (newState) R.string.train_day_on else R.string.train_day_off,
-                Toast.LENGTH_SHORT
-            ).show()
-            refreshTrainToggle()
-            refreshSummary()
-        }
         waterText.setOnLongClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             showWaterDialog()
@@ -191,15 +178,15 @@ class MainActivity : AppCompatActivity() {
         goalText.setOnClickListener { editGoals() }
 
         searchInput.threshold = 1
+        searchInput.setAdapter(FoodSearchAdapter(this))
         searchInput.setOnItemClickListener { parent, _, position, _ ->
-            val label = parent.getItemAtPosition(position) as String
-            val product = searchProducts.find { productLabel(it) == label }
+            val row = parent.getItemAtPosition(position) as FoodSearchAdapter.Row
             searchInput.text.clear()
-            product?.let { askGrams(it) }
-        }
-        searchInput.setOnClickListener {
-            if (searchProducts.isEmpty()) {
-                Toast.makeText(this, R.string.no_products, Toast.LENGTH_SHORT).show()
+            when (row) {
+                is FoodSearchAdapter.Row.Food -> askGrams(row.hit.product)
+                is FoodSearchAdapter.Row.Online ->
+                    OnlineSearchDialog.runSearch(this, row.query) { product -> saveNewProduct(product) }
+                FoodSearchAdapter.Row.DownloadStore -> StoreFoodsDialog.show(this)
             }
         }
 
@@ -226,13 +213,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshSearchAdapter() {
         searchProducts = sortedProducts()
-        searchInput.setAdapter(
-            ArrayAdapter(
-                this,
-                android.R.layout.simple_dropdown_item_1line,
-                searchProducts.map { productLabel(it) }
-            )
-        )
         refreshChips()
     }
 
@@ -367,12 +347,7 @@ class MainActivity : AppCompatActivity() {
         }
         nextDayButton.isEnabled = date.isBefore(LocalDate.now())
         nextDayButton.alpha = if (nextDayButton.isEnabled) 1f else 0.3f
-        refreshTrainToggle()
         refreshSummary()
-    }
-
-    private fun refreshTrainToggle() {
-        trainDayButton.alpha = if (store.isTrainingDay(date)) 1f else 0.25f
     }
 
     private fun addEntry(entry: Entry) {
@@ -392,6 +367,7 @@ class MainActivity : AppCompatActivity() {
                 R.id.menu_stats -> startActivity(Intent(this, StatsActivity::class.java))
                 R.id.menu_weight -> startActivity(Intent(this, WeightActivity::class.java))
                 R.id.menu_products -> startActivity(Intent(this, ProductsActivity::class.java))
+                R.id.menu_store_db -> StoreFoodsDialog.show(this)
                 R.id.menu_dishes -> showDishesDialog()
                 R.id.menu_reminder -> showReminderDialog()
                 R.id.menu_export ->
@@ -805,6 +781,14 @@ class MainActivity : AppCompatActivity() {
             askGrams(existing)
             return
         }
+        // Скачанная база магазинных товаров работает без интернета
+        StoreFoods.byBarcode(this, code)?.let { found ->
+            Toast.makeText(this, R.string.store_found, Toast.LENGTH_SHORT).show()
+            ProductDialog.show(this, R.string.add_product, found, code) { product ->
+                saveNewProduct(product)
+            }
+            return
+        }
         val progress = showProgressDialog(this, R.string.online_lookup_progress)
         FoodFacts.byBarcode(code) { found ->
             if (isFinishing || !progress.isShowing) return@byBarcode
@@ -868,7 +852,7 @@ class MainActivity : AppCompatActivity() {
                         carbs = round1(product.carbs100 * factor)
                     )
                 )
-                store.incrementUse(product)
+                store.rememberProduct(product)
                 refreshSearchAdapter()
             }
             .setNegativeButton(android.R.string.cancel, null)
@@ -964,63 +948,32 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Цели ----------
 
-    /** Диалог целей: калории и БЖУ, отдельно для обычного и тренировочного дня. */
+    /** Диалог целей: калории и БЖУ. */
     private fun editGoals() {
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_goals, null)
-        val profileGroup = view.findViewById<android.widget.RadioGroup>(R.id.goalProfileGroup)
         val kcalInput = view.findViewById<EditText>(R.id.goalKcal)
         val proteinInput = view.findViewById<EditText>(R.id.goalProtein)
         val fatInput = view.findViewById<EditText>(R.id.goalFat)
         val carbsInput = view.findViewById<EditText>(R.id.goalCarbs)
 
-        fun loadProfile(train: Boolean) {
-            val kcal = if (train) store.goalTrain else store.goal
-            val protein = if (train) store.goalTrainProtein else store.goalProtein
-            val fat = if (train) store.goalTrainFat else store.goalFat
-            val carbs = if (train) store.goalTrainCarbs else store.goalCarbs
-            kcalInput.setText(if (kcal > 0) kcal.toString() else "")
-            proteinInput.setText(if (protein > 0) protein.toString() else "")
-            fatInput.setText(if (fat > 0) fat.toString() else "")
-            carbsInput.setText(if (carbs > 0) carbs.toString() else "")
-        }
-
-        val startTrain = store.isTrainingDay(date)
-        profileGroup.check(if (startTrain) R.id.goalProfileTrain else R.id.goalProfileNormal)
-        loadProfile(startTrain)
-        profileGroup.setOnCheckedChangeListener { _, checkedId ->
-            loadProfile(checkedId == R.id.goalProfileTrain)
-        }
+        kcalInput.setText(store.goal.toString())
+        if (store.goalProtein > 0) proteinInput.setText(store.goalProtein.toString())
+        if (store.goalFat > 0) fatInput.setText(store.goalFat.toString())
+        if (store.goalCarbs > 0) carbsInput.setText(store.goalCarbs.toString())
 
         AlertDialog.Builder(this)
             .setTitle(R.string.goal_title)
             .setView(view)
             .setPositiveButton(R.string.save) { _, _ ->
-                val train = profileGroup.checkedRadioButtonId == R.id.goalProfileTrain
                 val goal = kcalInput.text.toString().trim().toIntOrNull()
                 if (goal == null || goal <= 0) {
-                    if (train) {
-                        // Пустые калории для тренировочного профиля = профиль выключен
-                        store.goalTrain = 0
-                        refreshSummary()
-                    } else {
-                        Toast.makeText(this, R.string.enter_kcal, Toast.LENGTH_SHORT).show()
-                    }
+                    Toast.makeText(this, R.string.enter_kcal, Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
-                val protein = proteinInput.text.toString().trim().toIntOrNull() ?: 0
-                val fat = fatInput.text.toString().trim().toIntOrNull() ?: 0
-                val carbs = carbsInput.text.toString().trim().toIntOrNull() ?: 0
-                if (train) {
-                    store.goalTrain = goal
-                    store.goalTrainProtein = protein
-                    store.goalTrainFat = fat
-                    store.goalTrainCarbs = carbs
-                } else {
-                    store.goal = goal
-                    store.goalProtein = protein
-                    store.goalFat = fat
-                    store.goalCarbs = carbs
-                }
+                store.goal = goal
+                store.goalProtein = proteinInput.text.toString().trim().toIntOrNull() ?: 0
+                store.goalFat = fatInput.text.toString().trim().toIntOrNull() ?: 0
+                store.goalCarbs = carbsInput.text.toString().trim().toIntOrNull() ?: 0
                 refreshSummary()
             }
             .setNegativeButton(android.R.string.cancel, null)
@@ -1049,8 +1002,7 @@ class MainActivity : AppCompatActivity() {
             total.toString(),
             getString(R.string.ring_of, goal)
         )
-        goalText.text = getString(R.string.goal_value, goal) +
-            if (store.isTrainingDay(date)) " 🏋️" else ""
+        goalText.text = getString(R.string.goal_value, goal)
 
         val remaining = goal - total
         remainingText.text = if (remaining >= 0) {

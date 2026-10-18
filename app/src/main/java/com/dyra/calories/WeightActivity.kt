@@ -1,6 +1,5 @@
 package com.dyra.calories
 
-import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
 import android.view.View
@@ -56,12 +55,6 @@ class WeightActivity : AppCompatActivity() {
         findViewById<Button>(R.id.weightHistoryButton).setOnClickListener { showHistory() }
         findViewById<Button>(R.id.profileButton).setOnClickListener { showProfileDialog() }
         findViewById<Button>(R.id.calcMacrosButton).setOnClickListener { showCalculation() }
-        findViewById<Button>(R.id.measurementsButton).setOnClickListener {
-            startActivity(Intent(this, MeasurementsActivity::class.java))
-        }
-        findViewById<Button>(R.id.photosButton).setOnClickListener {
-            startActivity(Intent(this, PhotoActivity::class.java))
-        }
 
         refresh()
     }
@@ -332,25 +325,18 @@ class WeightActivity : AppCompatActivity() {
             .show()
     }
 
-    /** Выбор, каким дням назначить рассчитанные цели. */
+    /** Подтверждение: установить рассчитанные КБЖУ как дневные цели. */
     private fun confirmApplyGoals(plan: MacroCalculator.Plan) {
         AlertDialog.Builder(this)
             .setTitle(R.string.apply_goals_title)
             .setMessage(
                 getString(R.string.apply_goals_message, plan.kcal, plan.protein, plan.fat, plan.carbs)
             )
-            .setPositiveButton(R.string.apply_normal_days) { _, _ ->
+            .setPositiveButton(R.string.apply_goals_ok) { _, _ ->
                 store.goal = plan.kcal
                 store.goalProtein = plan.protein
                 store.goalFat = plan.fat
                 store.goalCarbs = plan.carbs
-                Toast.makeText(this, R.string.goals_applied, Toast.LENGTH_SHORT).show()
-            }
-            .setNeutralButton(R.string.apply_train_days) { _, _ ->
-                store.goalTrain = plan.kcal
-                store.goalTrainProtein = plan.protein
-                store.goalTrainFat = plan.fat
-                store.goalTrainCarbs = plan.carbs
                 Toast.makeText(this, R.string.goals_applied, Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton(android.R.string.cancel, null)
