@@ -107,7 +107,7 @@
     <string name="dish_add">Добавить в дневник</string>
     <string name="dish_composition">Состав</string>
     <string name="dish_done">Готово ✓</string>
-    <string name="dish_saved">Блюдо сохранено — теперь оно добавляется в один тап</string>
+    <string name="dish_saved">Блюдо сохранено</string>
     <string name="dish_deleted">Блюдо удалено</string>
     <string name="dish_pick_product">«%s»: выберите продукт</string>
     <string name="dish_component_line">• %1$s — %2$s г</string>
@@ -261,7 +261,7 @@
     <string name="tab_recent">Недавние</string>
     <string name="tab_dishes">Блюда</string>
     <string name="recent_empty">Здесь появятся продукты, которые вы добавляете.\n\nНачните вводить название — поиск идёт по встроенной базе, вашим продуктам и базе магазинных товаров.</string>
-    <string name="dishes_empty">Блюд пока нет.\nСоздайте блюдо в меню ☰ → Блюда.</string>
+    <string name="dishes_empty">Блюд пока нет.</string>
     <string name="added_summary">%1$s · добавлено: %2$d, %3$d ккал</string>
     <string name="grams_short">г</string>
     <string name="portion_result">= %1$d ккал\nБ %2$s • Ж %3$s • У %4$s</string>
@@ -274,4 +274,64 @@
     <!-- Полоски БЖУ на главном экране -->
     <string name="macro_bar_goal">%1$s %2$s / %3$d</string>
     <string name="macro_bar_plain">%1$s %2$s г</string>
+
+    <string name="kcal_hint">ккал</string>
+
+    <!-- Экран целей -->
+    <string name="goal_mode_grams">Граммы</string>
+    <string name="goal_mode_percent">Проценты</string>
+    <string name="goal_mode_per_kg">г на кг веса</string>
+    <string name="goal_hint_grams">Задайте белки, жиры и углеводы в граммах — калории посчитаются сами.</string>
+    <string name="goal_hint_percent">Задайте калории и доли БЖУ в процентах от калорий (в сумме 100%) — граммы посчитаются сами.</string>
+    <string name="goal_hint_per_kg">Задайте калории, белки и жиры в граммах на кг веса (%s кг) — углеводы займут оставшиеся калории.</string>
+    <string name="goal_hint_per_kg_no_weight">Для этого режима нужен вес — запишите его на экране «Вес и параметры».</string>
+    <string name="per_kg_short">г/кг</string>
+    <string name="goal_eq_grams">= %d г</string>
+    <string name="goal_eq_kcal">%d ккал</string>
+    <string name="goal_sum">Сумма: %s%%</string>
+    <string name="goal_carbs_rest">остаток</string>
+    <string name="goal_total">Итого: %1$d ккал\nБ %2$d г • Ж %3$d г • У %4$d г</string>
+    <string name="goal_error_grams">Введите белки, жиры и углеводы в граммах</string>
+    <string name="goal_error_percent">Введите калории; доли БЖУ должны давать в сумме 100%</string>
+    <string name="goal_error_per_kg">Калорий не хватает на заданные белки и жиры — увеличьте калории или уменьшите г/кг</string>
+    <string name="goal_error_no_weight">Нет записи веса — режим «г на кг» недоступен</string>
+    <string name="goal_calc_button">Рассчитать по параметрам тела</string>
+    <string name="preset_label">%1$s %2$d/%3$d/%4$d</string>
+    <string name="preset_balanced">Сбалансированно</string>
+    <string name="preset_high_protein">Больше белка</string>
+    <string name="preset_gain">На массу</string>
+    <string name="preset_low_carb">Меньше углеводов</string>
+    <string name="preset_keto">Кето</string>
+
+    <!-- Кнопки воды -->
+    <string name="water_button">%1$s +%2$d</string>
+    <string name="water_button_plain">+%d мл</string>
+    <string name="water_button_new">＋ Своя кнопка</string>
+    <string name="water_added">Вода +%d мл</string>
+    <string name="water_button_new_title">Новая кнопка воды</string>
+    <string name="water_button_edit_title">Кнопка воды</string>
+    <string name="water_button_label_hint">Название (например, «Бутылка»)</string>
+    <string name="water_button_ml_hint">Объём, мл</string>
+    <string name="water_button_invalid">Введите объём от 1 до 5000 мл</string>
+    <string name="water_by_weight">По весу: %1$d мл (30 мл × %2$s кг)</string>
+
+    <!-- Редактор блюд -->
+    <string name="dish_edit_title">Блюдо</string>
+    <string name="dish_create_details">Из ингредиентов, с весом готового блюда</string>
+    <string name="dish_ingredients">Ингредиенты</string>
+    <string name="dish_no_ingredients">Добавьте ингредиенты — их можно найти поиском, отсканировать или выбрать из недавних.</string>
+    <string name="dish_add_ingredient">+ Добавить ингредиент</string>
+    <string name="dish_cooked_weight">Вес готового блюда</string>
+    <string name="dish_cooked_hint">Взвесьте готовое блюдо без посуды: при варке и жарке вес меняется. Пусто — считаем по сумме ингредиентов (%s г).</string>
+    <string name="dish_totals_empty">Добавьте ингредиенты, чтобы посчитать КБЖУ</string>
+    <string name="dish_totals_full">Всё блюдо: %1$d ккал • Б %2$s • Ж %3$s • У %4$s (%5$s г)\nНа 100 г: %6$s ккал • Б %7$s • Ж %8$s • У %9$s</string>
+    <string name="dish_name_taken">Блюдо с таким названием уже есть</string>
+    <string name="dish_delete_title">Удалить блюдо?</string>
+    <string name="dish_unsaved_title">Сохранить изменения?</string>
+    <string name="dish_discard">Не сохранять</string>
+    <string name="ingredient_details">%1$d ккал • Б %2$s • Ж %3$s • У %4$s</string>
+    <string name="pick_ingredient_title">Ингредиент</string>
+    <string name="pick_ingredient_add">Добавить в блюдо</string>
+    <string name="save_meal_as_dish">Сохранить приём пищи как блюдо</string>
+    <string name="meal_empty">В этом приёме пищи пока нет записей</string>
 </resources>

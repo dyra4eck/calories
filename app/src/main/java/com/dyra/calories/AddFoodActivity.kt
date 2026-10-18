@@ -45,6 +45,15 @@ class AddFoodActivity : AppCompatActivity() {
         private const val EXTRA_DATE = "date"
         private const val EXTRA_MEAL = "meal"
         private const val EXTRA_SCAN = "scan"
+        private const val EXTRA_PICK = "pick"
+
+        // Результат режима выбора: продукт (КБЖУ на 100 г) и вес порции
+        const val RESULT_NAME = "name"
+        const val RESULT_KCAL = "kcal"
+        const val RESULT_PROTEIN = "protein"
+        const val RESULT_FAT = "fat"
+        const val RESULT_CARBS = "carbs"
+        const val RESULT_GRAMS = "grams"
 
         /** meal == null — приём пищи по текущему времени; scan — сразу открыть сканер. */
         fun intent(context: Context, date: LocalDate, meal: Int? = null, scan: Boolean = false): Intent =
@@ -52,7 +61,13 @@ class AddFoodActivity : AppCompatActivity() {
                 .putExtra(EXTRA_DATE, date.toString())
                 .putExtra(EXTRA_MEAL, meal ?: -1)
                 .putExtra(EXTRA_SCAN, scan)
+
+        /** Выбрать продукт и вес (для состава блюда) — результат в RESULT_*. */
+        fun pickIntent(context: Context): Intent =
+            Intent(context, AddFoodActivity::class.java).putExtra(EXTRA_PICK, true)
     }
+
+    private var pickMode = false
 
     private lateinit var store: Store
     private lateinit var search: FoodSearch
@@ -88,6 +103,7 @@ class AddFoodActivity : AppCompatActivity() {
 
         store = Store(this)
         search = FoodSearch(this)
+        pickMode = intent.getBooleanExtra(EXTRA_PICK, false)
         date = intent.getStringExtra(EXTRA_DATE)?.let { LocalDate.parse(it) } ?: LocalDate.now()
         meal = intent.getIntExtra(EXTRA_MEAL, -1).takeIf { it in 0 until Entry.MEAL_COUNT }
             ?: mealForTime(LocalTime.now().format(timeFormat))
@@ -114,7 +130,13 @@ class AddFoodActivity : AppCompatActivity() {
 
         tabChips.setOnCheckedStateChangeListener { _, _ -> showDefaultList() }
 
-        adapter = AddFoodAdapter(::onRowClicked)
+        if (pickMode) {
+            findViewById<TextView>(R.id.addFoodTitle).setText(R.string.pick_ingredient_title)
+            findViewById<View>(R.id.mealChipsScroll).visibility = View.GONE
+            findViewById<View>(R.id.moreButton).visibility = View.GONE
+        }
+
+        adapter = AddFoodAdapter(::onRowClicked, ::onRowLongClicked)
         resultsList.layoutManager = LinearLayoutManager(this)
         resultsList.adapter = adapter
 
@@ -133,6 +155,12 @@ class AddFoodActivity : AppCompatActivity() {
             searchField.requestFocus()
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Блюда могли измениться в редакторе
+        if (::adapter.isInitialized && searchField.text.isEmpty()) showDefaultList()
     }
 
     override fun onDestroy() {
@@ -160,9 +188,10 @@ class AddFoodActivity : AppCompatActivity() {
         val rows: List<AddFoodAdapter.Row>
         val emptyRes: Int
         if (tabChips.checkedChipId == R.id.tabDishes) {
-            rows = store.dishNames().mapNotNull { name ->
+            val dishes = store.dishNames().mapNotNull { name ->
                 store.dishProduct(name)?.let { AddFoodAdapter.Row.Dish(it) }
             }
+            rows = if (pickMode) dishes else listOf(AddFoodAdapter.Row.CreateDish) + dishes
             emptyRes = R.string.dishes_empty
         } else {
             rows = store.products()
@@ -214,7 +243,15 @@ class AddFoodActivity : AppCompatActivity() {
             is AddFoodAdapter.Row.Online ->
                 OnlineSearchDialog.runSearch(this, row.query) { product -> saveNewProduct(product) }
             AddFoodAdapter.Row.DownloadStore -> StoreFoodsDialog.show(this)
+            AddFoodAdapter.Row.CreateDish -> startActivity(DishEditActivity.intent(this, null))
         }
+    }
+
+    /** Долгое нажатие на блюдо — открыть его в редакторе. */
+    private fun onRowLongClicked(row: AddFoodAdapter.Row): Boolean {
+        if (pickMode || row !is AddFoodAdapter.Row.Dish) return false
+        startActivity(DishEditActivity.intent(this, row.product.name))
+        return true
     }
 
     // ---------- Порция ----------
@@ -227,6 +264,7 @@ class AddFoodActivity : AppCompatActivity() {
         val gramsInput = view.findViewById<EditText>(R.id.portionGrams)
         val result = view.findViewById<TextView>(R.id.portionResult)
         val addButton = view.findViewById<MaterialButton>(R.id.portionAdd)
+        if (pickMode) addButton.setText(R.string.pick_ingredient_add)
 
         view.findViewById<TextView>(R.id.portionName).text = product.name
         view.findViewById<TextView>(R.id.portionPer100).text = getString(
@@ -305,6 +343,21 @@ class AddFoodActivity : AppCompatActivity() {
     }
 
     private fun addPortion(product: Product, grams: Double, isDish: Boolean) {
+        if (pickMode) {
+            if (!isDish) store.rememberProduct(product, grams)
+            setResult(
+                RESULT_OK,
+                Intent()
+                    .putExtra(RESULT_NAME, product.name)
+                    .putExtra(RESULT_KCAL, product.kcal100)
+                    .putExtra(RESULT_PROTEIN, product.protein100)
+                    .putExtra(RESULT_FAT, product.fat100)
+                    .putExtra(RESULT_CARBS, product.carbs100)
+                    .putExtra(RESULT_GRAMS, grams)
+            )
+            finish()
+            return
+        }
         val factor = grams / 100.0
         val entry = Entry(
             name = "${product.name} (${fmt(grams)} г)",

@@ -15,7 +15,8 @@ class EntryAdapter(
     private val entries: List<Entry>,
     private val onClick: (Int) -> Unit,
     private val onLongClick: (Int) -> Unit,
-    private val onAdd: (Int) -> Unit
+    private val onAdd: (Int) -> Unit,
+    private val onMealLongClick: (Int) -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private sealed class Row {
@@ -81,6 +82,10 @@ class EntryAdapter(
                 holder.kcal.text =
                     if (row.kcal > 0) context.getString(R.string.kcal_value, row.kcal) else ""
                 holder.add.setOnClickListener { onAdd(row.meal) }
+                holder.itemView.setOnLongClickListener {
+                    onMealLongClick(row.meal)
+                    true
+                }
             }
             is Row.Item -> {
                 holder as Holder

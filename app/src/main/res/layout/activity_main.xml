@@ -204,22 +204,26 @@
                 android:id="@+id/waterProgress"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="10dp"
+                android:layout_marginStart="10dp"
                 android:layout_weight="1"
                 app:indicatorColor="#2196F3"
                 app:trackCornerRadius="3dp"
                 app:trackThickness="6dp" />
+        </LinearLayout>
 
-            <Button
-                android:id="@+id/waterAddButton"
-                style="?attr/materialButtonOutlinedStyle"
+        <!-- Свои кнопки воды: нажатие — добавить, долгое — изменить -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/waterChips"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minHeight="36dp"
-                android:paddingHorizontal="12dp"
-                android:text="@string/water_add"
-                android:textSize="13sp" />
-        </LinearLayout>
+                app:chipSpacingHorizontal="6dp"
+                app:singleLine="true" />
+        </HorizontalScrollView>
 
         <!-- Дневник по приёмам пищи -->
         <androidx.recyclerview.widget.RecyclerView

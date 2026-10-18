@@ -11,8 +11,8 @@ android {
         applicationId = "com.dyra.calories"
         minSdk = 26
         targetSdk = 34
-        versionCode = 10
-        versionName = "2.2"
+        versionCode = 11
+        versionName = "2.3"
     }
 
     // Ключ подписи передаётся через переменные окружения (в CI — из GitHub

@@ -46,6 +46,18 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".GoalsActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".DishEditActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".StatsActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity" />

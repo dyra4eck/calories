@@ -26,6 +26,8 @@ import androidx.drawerlayout.widget.DrawerLayout
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import com.google.android.material.navigation.NavigationView
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.Snackbar
@@ -56,6 +58,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var proteinPerKgText: TextView
     private lateinit var waterText: TextView
     private lateinit var waterProgress: ProgressBar
+    private lateinit var waterChips: ChipGroup
     private lateinit var entryList: RecyclerView
 
     private var date: LocalDate = LocalDate.now()
@@ -139,13 +142,15 @@ class MainActivity : AppCompatActivity() {
             entries,
             onClick = { position -> showEditEntryDialog(position) },
             onLongClick = { position -> confirmDelete(position) },
-            onAdd = { meal -> startActivity(AddFoodActivity.intent(this, date, meal)) }
+            onAdd = { meal -> startActivity(AddFoodActivity.intent(this, date, meal)) },
+            onMealLongClick = { meal -> saveMealAsDish(meal) }
         )
         entryList.layoutManager = LinearLayoutManager(this)
         entryList.adapter = adapter
         setUpSwipes()
 
-        findViewById<View>(R.id.waterAddButton).setOnClickListener { addWater(250) }
+        waterChips = findViewById(R.id.waterChips)
+        refreshWaterButtons()
         waterText.setOnLongClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             showWaterDialog()
@@ -163,7 +168,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<ImageButton>(R.id.scanButton).setOnClickListener {
             startActivity(AddFoodActivity.intent(this, date, scan = true))
         }
-        goalText.setOnClickListener { editGoals() }
+        goalText.setOnClickListener { startActivity(Intent(this, GoalsActivity::class.java)) }
 
         loadDate()
         maybeCheckForUpdate()
@@ -175,15 +180,6 @@ class MainActivity : AppCompatActivity() {
         loadDate()
         refreshReminderMenuItem()
     }
-
-    private fun productLabel(product: Product) =
-        "${product.name} — ${fmt(product.kcal100)} ккал/100 г"
-
-    /** Продукты: чаще используемые — выше. */
-    private fun sortedProducts(): List<Product> =
-        store.products().sortedWith(
-            compareByDescending<Product> { it.uses }.thenBy { it.name.lowercase() }
-        )
 
     private fun shiftDate(days: Long) {
         val newDate = date.plusDays(days)
@@ -249,9 +245,83 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Вода ----------
 
+    /** Добавить (или при отмене — убрать) воду; не уходим ниже нуля. */
     private fun addWater(ml: Int) {
-        store.setWater(date, store.waterFor(date) + ml)
+        store.setWater(date, (store.waterFor(date) + ml).coerceAtLeast(0))
         refreshWater()
+    }
+
+    /** Кнопки воды: нажатие — добавить с возможностью отмены, долгое — изменить. */
+    private fun refreshWaterButtons() {
+        waterChips.removeAllViews()
+        store.waterButtons().forEachIndexed { index, (label, ml) ->
+            waterChips.addView(Chip(this).apply {
+                text = if (label.isEmpty()) {
+                    getString(R.string.water_button_plain, ml)
+                } else {
+                    getString(R.string.water_button, label, ml)
+                }
+                setOnClickListener {
+                    addWater(ml)
+                    Snackbar.make(entryList, getString(R.string.water_added, ml), Snackbar.LENGTH_SHORT)
+                        .setAction(R.string.undo) { addWater(-ml) }
+                        .show()
+                }
+                setOnLongClickListener {
+                    editWaterButton(index)
+                    true
+                }
+            })
+        }
+        waterChips.addView(Chip(this).apply {
+            text = getString(R.string.water_button_new)
+            setOnClickListener { editWaterButton(null) }
+        })
+    }
+
+    /** index == null — новая кнопка. */
+    private fun editWaterButton(index: Int?) {
+        val buttons = store.waterButtons().toMutableList()
+        val existing = index?.let { buttons.getOrNull(it) }
+        val padding = (resources.displayMetrics.density * 20).toInt()
+        val labelInput = EditText(this).apply {
+            hint = getString(R.string.water_button_label_hint)
+            setText(existing?.first ?: "")
+        }
+        val mlInput = EditText(this).apply {
+            hint = getString(R.string.water_button_ml_hint)
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText(existing?.second?.toString() ?: "")
+        }
+        val layout = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(padding, padding / 2, padding, 0)
+            addView(labelInput)
+            addView(mlInput)
+        }
+        val builder = AlertDialog.Builder(this)
+            .setTitle(if (existing == null) R.string.water_button_new_title else R.string.water_button_edit_title)
+            .setView(layout)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val ml = mlInput.text.toString().trim().toIntOrNull()
+                if (ml == null || ml <= 0 || ml > 5000) {
+                    Toast.makeText(this, R.string.water_button_invalid, Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                val label = labelInput.text.toString().trim()
+                if (index != null && existing != null) buttons[index] = label to ml else buttons.add(label to ml)
+                store.saveWaterButtons(buttons)
+                refreshWaterButtons()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+        if (index != null && existing != null) {
+            builder.setNeutralButton(R.string.delete) { _, _ ->
+                buttons.removeAt(index)
+                store.saveWaterButtons(buttons)
+                refreshWaterButtons()
+            }
+        }
+        builder.show()
     }
 
     private fun refreshWater() {
@@ -267,14 +337,27 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showWaterDialog() {
+        val padding = (resources.displayMetrics.density * 20).toInt()
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
             hint = getString(R.string.water_goal_hint)
             setText(store.waterGoal.toString())
         }
+        val layout = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(padding, padding / 2, padding, 0)
+            addView(input)
+        }
+        store.currentWeight()?.let { weight ->
+            val byWeight = (weight * 30).roundToInt()
+            layout.addView(Chip(this).apply {
+                text = getString(R.string.water_by_weight, byWeight, fmt(weight))
+                setOnClickListener { input.setText(byWeight.toString()) }
+            })
+        }
         AlertDialog.Builder(this)
             .setTitle(R.string.water_title)
-            .setView(input)
+            .setView(layout)
             .setPositiveButton(R.string.save) { _, _ ->
                 input.text.toString().trim().toIntOrNull()?.takeIf { it > 0 }?.let {
                     store.waterGoal = it
@@ -333,196 +416,75 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ---------- Блюда (наборы продуктов с граммовками) ----------
+    // ---------- Блюда ----------
 
-    private data class DishTotals(
-        val grams: Double,
-        val kcal: Double,
-        val protein: Double,
-        val fat: Double,
-        val carbs: Double
-    )
-
-    private fun dishTotals(components: List<Store.DishComponent>): DishTotals {
-        var grams = 0.0
-        var kcal = 0.0
-        var protein = 0.0
-        var fat = 0.0
-        var carbs = 0.0
-        for (component in components) {
-            val factor = component.grams / 100.0
-            grams += component.grams
-            kcal += component.kcal100 * factor
-            protein += component.protein100 * factor
-            fat += component.fat100 * factor
-            carbs += component.carbs100 * factor
-        }
-        return DishTotals(grams, kcal, protein, fat, carbs)
-    }
-
+    /** Меню «Блюда»: создать новое или открыть существующее в редакторе. */
     private fun showDishesDialog() {
         val dishes = store.dishNames()
         val items = mutableListOf(getString(R.string.dish_create))
         dishes.mapTo(items) { name ->
-            val totals = dishTotals(store.dishComponents(name))
-            getString(R.string.dish_item, name, totals.kcal.roundToInt())
+            val product = store.dishProduct(name)
+            val kcal = product?.let { (it.kcal100 * it.lastGrams / 100).roundToInt() } ?: 0
+            getString(R.string.dish_item, name, kcal)
         }
         AlertDialog.Builder(this)
             .setTitle(R.string.dishes_title)
             .setItems(items.toTypedArray()) { _, which ->
-                when {
-                    which == 0 -> askDishName()
-                    else -> showDishActions(dishes[which - 1])
-                }
+                val name = if (which == 0) null else dishes[which - 1]
+                startActivity(DishEditActivity.intent(this, name))
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
-    private fun showDishActions(name: String) {
-        val components = store.dishComponents(name)
-        val totals = dishTotals(components)
-        AlertDialog.Builder(this)
-            .setTitle(name)
-            .setItems(
-                arrayOf(
-                    getString(R.string.dish_add),
-                    getString(R.string.dish_composition),
-                    getString(R.string.delete)
-                )
-            ) { _, which ->
-                when (which) {
-                    0 -> addDishEntry(name, totals)
-                    1 -> showDishComposition(name, components, totals)
-                    2 -> {
-                        store.deleteDish(name)
-                        Toast.makeText(this, R.string.dish_deleted, Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private fun addDishEntry(name: String, totals: DishTotals) {
-        addEntry(
-            Entry(
-                name = "$name (${fmt(round1(totals.grams))} г)",
-                kcal = totals.kcal.roundToInt(),
-                time = LocalTime.now().format(timeFormat),
-                protein = round1(totals.protein),
-                fat = round1(totals.fat),
-                carbs = round1(totals.carbs)
-            )
-        )
-    }
-
-    private fun showDishComposition(
-        name: String,
-        components: List<Store.DishComponent>,
-        totals: DishTotals
-    ) {
-        val lines = components.joinToString("\n") {
-            getString(R.string.dish_component_line, it.name, fmt(it.grams))
-        }
-        AlertDialog.Builder(this)
-            .setTitle(name)
-            .setMessage(
-                lines + "\n\n" + getString(
-                    R.string.dish_totals,
-                    totals.kcal.roundToInt(),
-                    fmt(round1(totals.protein)),
-                    fmt(round1(totals.fat)),
-                    fmt(round1(totals.carbs)),
-                    fmt(round1(totals.grams))
-                )
-            )
-            .setNegativeButton(R.string.close, null)
-            .show()
-    }
-
-    // Создание блюда: имя → цикл «продукт → граммы» → Готово
-
-    private fun askDishName() {
-        if (sortedProducts().isEmpty()) {
-            Toast.makeText(this, R.string.no_products, Toast.LENGTH_SHORT).show()
+    /**
+     * Сохранить записи приёма пищи как блюдо. Вес каждой записи берётся из
+     * подписи «(150 г)»; если его нет, запись считается порцией в 100 г.
+     */
+    private fun saveMealAsDish(meal: Int) {
+        val mealEntries = entries.filter { it.meal == meal }
+        if (mealEntries.isEmpty()) {
+            Toast.makeText(this, R.string.meal_empty, Toast.LENGTH_SHORT).show()
             return
         }
-        val input = EditText(this).apply { hint = getString(R.string.dish_name_hint) }
+        val gramsPattern = Regex("""\s*\((\d+(?:[.,]\d+)?) г\)$""")
+        val components = mealEntries.map { entry ->
+            val match = gramsPattern.find(entry.name)
+            val grams = match?.groupValues?.get(1)?.let { parseNum(it) }?.takeIf { it > 0 } ?: 100.0
+            val name = if (match != null) entry.name.removeRange(match.range) else entry.name
+            Store.DishComponent(
+                name = name,
+                grams = grams,
+                kcal100 = round1(entry.kcal * 100.0 / grams),
+                protein100 = round1(entry.protein * 100.0 / grams),
+                fat100 = round1(entry.fat * 100.0 / grams),
+                carbs100 = round1(entry.carbs * 100.0 / grams)
+            )
+        }
+        val input = EditText(this).apply {
+            hint = getString(R.string.dish_name_hint)
+            setText(resources.getStringArray(R.array.meals)[meal].substringAfter(' '))
+            selectAll()
+        }
         AlertDialog.Builder(this)
-            .setTitle(R.string.dish_create_title)
+            .setTitle(R.string.save_meal_as_dish)
             .setView(input)
-            .setPositiveButton(R.string.add_word) { _, _ ->
+            .setPositiveButton(R.string.save) { _, _ ->
                 val name = input.text.toString().trim()
                 if (name.isEmpty()) {
                     Toast.makeText(this, R.string.name_required, Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
-                buildDish(name, mutableListOf())
+                if (name in store.dishNames()) {
+                    Toast.makeText(this, R.string.dish_name_taken, Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                store.saveDish(name, components)
+                // Сразу открываем редактор — проверить состав и указать вес готового блюда
+                startActivity(DishEditActivity.intent(this, name))
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
-    }
-
-    private fun buildDish(name: String, components: MutableList<Store.DishComponent>) {
-        val products = sortedProducts()
-        var title = getString(R.string.dish_pick_product, name)
-        if (components.isNotEmpty()) {
-            title += "\n" + components.joinToString(", ") { "${fmt(it.grams)} г ${it.name}" }
-        }
-        AlertDialog.Builder(this)
-            .setTitle(title)
-            .setItems(products.map { productLabel(it) }.toTypedArray()) { _, which ->
-                askDishGrams(name, components, products[which])
-            }
-            .setNegativeButton(
-                if (components.isEmpty()) android.R.string.cancel else R.string.dish_done
-            ) { _, _ ->
-                finishDish(name, components)
-            }
-            .setCancelable(false)
-            .show()
-    }
-
-    private fun askDishGrams(
-        name: String,
-        components: MutableList<Store.DishComponent>,
-        product: Product
-    ) {
-        val input = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
-            hint = getString(R.string.grams_hint)
-        }
-        AlertDialog.Builder(this)
-            .setTitle(product.name)
-            .setView(input)
-            .setPositiveButton(R.string.add_word) { _, _ ->
-                val grams = parseNum(input.text.toString())
-                if (grams != null && grams > 0) {
-                    components.add(
-                        Store.DishComponent(
-                            name = product.name,
-                            grams = round1(grams),
-                            kcal100 = product.kcal100,
-                            protein100 = product.protein100,
-                            fat100 = product.fat100,
-                            carbs100 = product.carbs100
-                        )
-                    )
-                } else {
-                    Toast.makeText(this, R.string.enter_grams, Toast.LENGTH_SHORT).show()
-                }
-                buildDish(name, components)
-            }
-            .setNegativeButton(android.R.string.cancel) { _, _ -> buildDish(name, components) }
-            .setCancelable(false)
-            .show()
-    }
-
-    private fun finishDish(name: String, components: List<Store.DishComponent>) {
-        if (components.isEmpty()) return
-        store.saveDish(name, components)
-        Toast.makeText(this, R.string.dish_saved, Toast.LENGTH_SHORT).show()
     }
 
     /**
@@ -769,38 +731,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---------- Цели ----------
-
-    /** Диалог целей: калории и БЖУ. */
-    private fun editGoals() {
-        val view = LayoutInflater.from(this).inflate(R.layout.dialog_goals, null)
-        val kcalInput = view.findViewById<EditText>(R.id.goalKcal)
-        val proteinInput = view.findViewById<EditText>(R.id.goalProtein)
-        val fatInput = view.findViewById<EditText>(R.id.goalFat)
-        val carbsInput = view.findViewById<EditText>(R.id.goalCarbs)
-
-        kcalInput.setText(store.goal.toString())
-        if (store.goalProtein > 0) proteinInput.setText(store.goalProtein.toString())
-        if (store.goalFat > 0) fatInput.setText(store.goalFat.toString())
-        if (store.goalCarbs > 0) carbsInput.setText(store.goalCarbs.toString())
-
-        AlertDialog.Builder(this)
-            .setTitle(R.string.goal_title)
-            .setView(view)
-            .setPositiveButton(R.string.save) { _, _ ->
-                val goal = kcalInput.text.toString().trim().toIntOrNull()
-                if (goal == null || goal <= 0) {
-                    Toast.makeText(this, R.string.enter_kcal, Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                store.goal = goal
-                store.goalProtein = proteinInput.text.toString().trim().toIntOrNull() ?: 0
-                store.goalFat = fatInput.text.toString().trim().toIntOrNull() ?: 0
-                store.goalCarbs = carbsInput.text.toString().trim().toIntOrNull() ?: 0
-                refreshSummary()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
 
     // ---------- Сводка дня ----------
 

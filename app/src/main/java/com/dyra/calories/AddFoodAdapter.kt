@@ -8,7 +8,8 @@ import androidx.recyclerview.widget.RecyclerView
 
 /** Строки экрана добавления еды: продукты, блюда и служебные действия. */
 class AddFoodAdapter(
-    private val onClick: (Row) -> Unit
+    private val onClick: (Row) -> Unit,
+    private val onLongClick: (Row) -> Boolean = { false }
 ) : RecyclerView.Adapter<AddFoodAdapter.Holder>() {
 
     sealed class Row {
@@ -16,6 +17,7 @@ class AddFoodAdapter(
         class Dish(val product: Product) : Row()
         class Online(val query: String) : Row()
         object DownloadStore : Row()
+        object CreateDish : Row()
     }
 
     class Holder(view: View) : RecyclerView.ViewHolder(view) {
@@ -77,7 +79,13 @@ class AddFoodAdapter(
                 holder.title.text = context.getString(R.string.search_download_row)
                 holder.details.visibility = View.GONE
             }
+            Row.CreateDish -> {
+                holder.title.text = context.getString(R.string.dish_create)
+                holder.details.visibility = View.VISIBLE
+                holder.details.text = context.getString(R.string.dish_create_details)
+            }
         }
         holder.itemView.setOnClickListener { onClick(row) }
+        holder.itemView.setOnLongClickListener { onLongClick(row) }
     }
 }

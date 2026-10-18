@@ -23,6 +23,32 @@ class Store(context: Context) {
         get() = prefs.getInt("goal_fat", 0)
         set(value) = prefs.edit().putInt("goal_fat", value).apply()
 
+    /** Режим экрана целей: 0 — граммы, 1 — проценты, 2 — г на кг веса. */
+    var goalMode: Int
+        get() = prefs.getInt("goal_mode", 1)
+        set(value) = prefs.edit().putInt("goal_mode", value).apply()
+
+    /** Доли БЖУ в процентах от калорий для режима «проценты». */
+    var goalPercents: Triple<Int, Int, Int>
+        get() = Triple(
+            prefs.getInt("goal_pct_p", 30),
+            prefs.getInt("goal_pct_f", 30),
+            prefs.getInt("goal_pct_c", 40)
+        )
+        set(value) = prefs.edit()
+            .putInt("goal_pct_p", value.first)
+            .putInt("goal_pct_f", value.second)
+            .putInt("goal_pct_c", value.third)
+            .apply()
+
+    /** Белки и жиры в г/кг веса для режима «г на кг». */
+    var goalPerKg: Pair<Double, Double>
+        get() = prefs.getFloat("goal_pkg_p", 2.0f).toDouble() to prefs.getFloat("goal_pkg_f", 1.0f).toDouble()
+        set(value) = prefs.edit()
+            .putFloat("goal_pkg_p", value.first.toFloat())
+            .putFloat("goal_pkg_f", value.second.toFloat())
+            .apply()
+
     var goalCarbs: Int
         get() = prefs.getInt("goal_carbs", 0)
         set(value) = prefs.edit().putInt("goal_carbs", value).apply()
@@ -174,6 +200,23 @@ class Store(context: Context) {
         }
     }
 
+    /** Кнопки быстрого добавления воды: подпись и объём в мл. */
+    fun waterButtons(): List<Pair<String, Int>> {
+        val raw = prefs.getString("water_buttons", null)
+            ?: return listOf("Стакан" to 250)
+        val array = JSONArray(raw)
+        return (0 until array.length()).map { i ->
+            val obj = array.getJSONObject(i)
+            obj.optString("l") to obj.optInt("ml")
+        }.filter { it.second > 0 }
+    }
+
+    fun saveWaterButtons(buttons: List<Pair<String, Int>>) {
+        val array = JSONArray()
+        for ((label, ml) in buttons) array.put(JSONObject().put("l", label).put("ml", ml))
+        prefs.edit().putString("water_buttons", array.toString()).apply()
+    }
+
     /** Норма белка в г/кг веса — для индикатора и калькулятора КБЖУ. */
     var proteinPerKg: Double
         get() = prefs.getFloat("protein_per_kg", 1.8f).toDouble()
@@ -196,9 +239,19 @@ class Store(context: Context) {
         return obj.keys().asSequence().toList().sorted()
     }
 
+    /** Состав блюда: старый формат — массив, новый — {"items": [...], "cooked": г}. */
+    private fun dishItems(obj: JSONObject, name: String): JSONArray? =
+        obj.optJSONArray(name) ?: obj.optJSONObject(name)?.optJSONArray("items")
+
+    /** Вес готового блюда в граммах; 0 — не задан (берётся сумма компонентов). */
+    fun dishCookedGrams(name: String): Double {
+        val obj = JSONObject(prefs.getString("dishes", null) ?: return 0.0)
+        return obj.optJSONObject(name)?.optDouble("cooked", 0.0) ?: 0.0
+    }
+
     fun dishComponents(name: String): List<DishComponent> {
         val obj = JSONObject(prefs.getString("dishes", null) ?: return emptyList())
-        val array = obj.optJSONArray(name) ?: return emptyList()
+        val array = dishItems(obj, name) ?: return emptyList()
         val list = mutableListOf<DishComponent>()
         for (i in 0 until array.length()) {
             val item = array.getJSONObject(i)
@@ -216,7 +269,7 @@ class Store(context: Context) {
         return list
     }
 
-    fun saveDish(name: String, components: List<DishComponent>) {
+    fun saveDish(name: String, components: List<DishComponent>, cookedGrams: Double = 0.0) {
         val obj = JSONObject(prefs.getString("dishes", null) ?: "{}")
         val array = JSONArray()
         for (component in components) {
@@ -230,7 +283,7 @@ class Store(context: Context) {
                     .put("c", component.carbs100)
             )
         }
-        obj.put(name, array)
+        obj.put(name, JSONObject().put("items", array).put("cooked", cookedGrams))
         prefs.edit().putString("dishes", obj.toString()).apply()
     }
 
@@ -299,13 +352,15 @@ class Store(context: Context) {
     }
 
     /**
-     * Блюдо как продукт: КБЖУ на 100 г от общего веса компонентов,
-     * lastGrams — вес всего блюда (порция по умолчанию).
+     * Блюдо как продукт: КБЖУ на 100 г готового блюда (по весу после
+     * готовки, если задан, иначе по сумме компонентов); lastGrams — вес
+     * всего блюда (порция по умолчанию).
      */
     fun dishProduct(name: String): Product? {
         val components = dishComponents(name)
-        val grams = components.sumOf { it.grams }
-        if (grams <= 0) return null
+        val cooked = dishCookedGrams(name)
+        val grams = if (cooked > 0) cooked else components.sumOf { it.grams }
+        if (grams <= 0 || components.isEmpty()) return null
         fun per100(value: (DishComponent) -> Double) =
             round1(components.sumOf { value(it) * it.grams / 100.0 } * 100.0 / grams)
         return Product(
@@ -332,6 +387,7 @@ class Store(context: Context) {
         }
         return JSONObject()
             .put("waterGoal", waterGoal)
+            .put("waterButtons", JSONArray(prefs.getString("water_buttons", "[]")))
             .put("proteinPerKg", proteinPerKg)
             .put("water", water)
             .put("dishes", JSONObject(prefs.getString("dishes", "{}")))
@@ -382,6 +438,9 @@ class Store(context: Context) {
         }
         root.optJSONObject("weights")?.let { editor.putString("weights", it.toString()) }
         editor.putInt("water_goal", root.optInt("waterGoal", 2000))
+        root.optJSONArray("waterButtons")?.takeIf { it.length() > 0 }?.let {
+            editor.putString("water_buttons", it.toString())
+        }
         editor.putFloat("protein_per_kg", root.optDouble("proteinPerKg", 1.8).toFloat())
         root.optJSONObject("water")?.let { water ->
             for (key in water.keys()) {
