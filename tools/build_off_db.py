@@ -6,8 +6,10 @@
   off_ru.db.gz      — SQLite-база для приложения (StoreFoods.kt), сжатая gzip;
   off_ru.meta.json  — число товаров, размер архива, дата сборки.
 
-Берутся товары с countries_tags = en:russia, у которых есть название и КБЖУ
-и калорийность правдоподобно сходится с БЖУ. Данные OFF — лицензия ODbL.
+Берутся товары, продающиеся в России, Беларуси и Казахстане (по countries_tags)
+или произведённые там (штрих-коды 460–469, 481, 487), у которых есть название
+и КБЖУ, а калорийность правдоподобно сходится с БЖУ. Если из БЖУ неизвестно
+ровно одно значение, оно досчитывается из калорийности. Данные OFF — ODbL.
 
 Запуск: python3 tools/build_off_db.py off.csv.gz out
 """
@@ -20,7 +22,10 @@ import shutil
 import sqlite3
 import sys
 
-COUNTRIES = {"en:russia"}
+COUNTRIES = {"en:russia", "en:belarus", "en:kazakhstan"}
+# Префиксы GS1: Россия 460–469, Беларусь 481, Казахстан 487
+CODE_PREFIXES = tuple([str(n) for n in range(460, 470)] + ["481", "487"])
+FACTORS = {"protein": 4.0, "fat": 9.0, "carbs": 4.0}
 NON_WORD = re.compile(r"[^a-zа-я0-9]+")
 SPACES = re.compile(r"\s+")
 
@@ -55,16 +60,19 @@ def build_rows(source: str, stats: dict):
         seen = set()
         for line in f:
             stats["lines"] += 1
-            # Быстрый отсев до разбора строки: подавляющее большинство товаров не из России
-            if "en:russia" not in line:
+            # Быстрый отсев до разбора строки: подавляющее большинство товаров не наши
+            if not line.startswith(CODE_PREFIXES) and not any(c in line for c in COUNTRIES):
                 continue
             row = line.rstrip("\r\n").split("\t")
             if len(row) != len(header):
                 stats["malformed"] += 1
                 continue
-            if not COUNTRIES & set(row[col["countries_tags"]].split(",")):
+            raw_code = row[col["code"]].strip()
+            by_country = bool(COUNTRIES & set(row[col["countries_tags"]].split(",")))
+            by_code = len(raw_code) == 13 and raw_code.startswith(CODE_PREFIXES)
+            if not by_country and not by_code:
                 continue
-            stats["russia"] += 1
+            stats["selected"] += 1
 
             code = row[col["code"]].strip()
             if not code.isdigit() or not 8 <= len(code) <= 14 or code in seen:
@@ -80,12 +88,25 @@ def build_rows(source: str, stats: dict):
             if kcal is None and "energy_100g" in col:
                 kj = number(row[col["energy_100g"]])
                 kcal = kj / 4.184 if kj is not None else None
-            protein = number(row[col["proteins_100g"]])
-            fat = number(row[col["fat_100g"]])
-            carbs = number(row[col["carbohydrates_100g"]])
-            if None in (kcal, protein, fat, carbs):
-                stats["no_nutrition"] += 1
+            macros = {
+                "protein": number(row[col["proteins_100g"]]),
+                "fat": number(row[col["fat_100g"]]),
+                "carbs": number(row[col["carbohydrates_100g"]]),
+            }
+            missing = [key for key, value in macros.items() if value is None]
+            if kcal is None:
+                stats["missing_kcal"] += 1
                 continue
+            if len(missing) > 1:
+                stats["missing_macros"] += 1
+                continue
+            if missing:
+                # Одно неизвестное значение досчитываем из калорийности
+                key = missing[0]
+                known = sum(FACTORS[k] * v for k, v in macros.items() if v is not None)
+                macros[key] = max(0.0, (kcal - known) / FACTORS[key])
+                stats["imputed"] += 1
+            protein, fat, carbs = macros["protein"], macros["fat"], macros["carbs"]
             if not (0 <= kcal <= 900 and 0 <= protein <= 100 and 0 <= fat <= 100
                     and 0 <= carbs <= 100 and protein + fat + carbs <= 105):
                 stats["impossible"] += 1
@@ -111,8 +132,9 @@ def main() -> None:
     source, out_dir = sys.argv[1], sys.argv[2]
     os.makedirs(out_dir, exist_ok=True)
 
-    stats = dict.fromkeys(["lines", "malformed", "russia", "bad_code", "no_name",
-                           "no_nutrition", "impossible", "inconsistent"], 0)
+    stats = dict.fromkeys(["lines", "malformed", "selected", "bad_code", "no_name",
+                           "missing_kcal", "missing_macros", "imputed", "impossible",
+                           "inconsistent"], 0)
     # Популярные товары вперёд: приложение берёт первые совпадения по LIMIT
     rows = sorted(build_rows(source, stats), key=lambda r: -r[0])
 

@@ -2,7 +2,7 @@ package com.dyra.calories
 
 import android.content.Context
 
-/** Встроенная база обычных продуктов (assets/foods/*.tsv), загружается один раз. */
+/** Встроенная база обычных продуктов (файлы assets/foods), загружается один раз. */
 object BasicFoods {
 
     class Item(val product: Product, val index: FoodText.Indexed)
