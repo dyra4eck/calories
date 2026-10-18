@@ -27,6 +27,44 @@ class Store(context: Context) {
         get() = prefs.getInt("goal_carbs", 0)
         set(value) = prefs.edit().putInt("goal_carbs", value).apply()
 
+    // Цели тренировочного дня; kcal == 0 — не заданы, действуют обычные
+    var goalTrain: Int
+        get() = prefs.getInt("goal_train", 0)
+        set(value) = prefs.edit().putInt("goal_train", value).apply()
+
+    var goalTrainProtein: Int
+        get() = prefs.getInt("goal_train_protein", 0)
+        set(value) = prefs.edit().putInt("goal_train_protein", value).apply()
+
+    var goalTrainFat: Int
+        get() = prefs.getInt("goal_train_fat", 0)
+        set(value) = prefs.edit().putInt("goal_train_fat", value).apply()
+
+    var goalTrainCarbs: Int
+        get() = prefs.getInt("goal_train_carbs", 0)
+        set(value) = prefs.edit().putInt("goal_train_carbs", value).apply()
+
+    fun isTrainingDay(date: LocalDate): Boolean {
+        val raw = prefs.getString("train_days", null) ?: return false
+        return JSONObject(raw).optBoolean(date.toString(), false)
+    }
+
+    fun setTrainingDay(date: LocalDate, on: Boolean) {
+        val obj = JSONObject(prefs.getString("train_days", null) ?: "{}")
+        if (on) obj.put(date.toString(), true) else obj.remove(date.toString())
+        prefs.edit().putString("train_days", obj.toString()).apply()
+    }
+
+    data class Goals(val kcal: Int, val protein: Int, val fat: Int, val carbs: Int)
+
+    /** Цели на конкретный день: в тренировочный — свой профиль, если задан. */
+    fun goalsFor(date: LocalDate): Goals =
+        if (isTrainingDay(date) && goalTrain > 0) {
+            Goals(goalTrain, goalTrainProtein, goalTrainFat, goalTrainCarbs)
+        } else {
+            Goals(goal, goalProtein, goalFat, goalCarbs)
+        }
+
     var reminderEnabled: Boolean
         get() = prefs.getBoolean("reminder_on", false)
         set(value) = prefs.edit().putBoolean("reminder_on", value).apply()
@@ -100,31 +138,59 @@ class Store(context: Context) {
         prefs.edit().putString("weights", obj.toString()).apply()
     }
 
-    fun entriesFor(date: LocalDate): MutableList<Entry> {
-        val raw = prefs.getString(key(date), null) ?: return mutableListOf()
-        val array = JSONArray(raw)
+    // ---------- Замеры тела (обхваты, см) ----------
+
+    /** Замеры одного типа (индекс из массива measure_types), от старых к новым. */
+    fun measurements(type: Int): List<Pair<LocalDate, Double>> {
+        val root = JSONObject(prefs.getString("measurements", null) ?: return emptyList())
+        val obj = root.optJSONObject(type.toString()) ?: return emptyList()
+        val list = mutableListOf<Pair<LocalDate, Double>>()
+        for (key in obj.keys()) {
+            try {
+                list.add(LocalDate.parse(key) to obj.getDouble(key))
+            } catch (e: Exception) {
+                // Битую запись пропускаем
+            }
+        }
+        return list.sortedBy { it.first }
+    }
+
+    fun setMeasurement(type: Int, date: LocalDate, value: Double) {
+        val root = JSONObject(prefs.getString("measurements", null) ?: "{}")
+        val obj = root.optJSONObject(type.toString()) ?: JSONObject()
+        obj.put(date.toString(), value)
+        root.put(type.toString(), obj)
+        prefs.edit().putString("measurements", root.toString()).apply()
+    }
+
+    fun removeMeasurement(type: Int, date: LocalDate) {
+        val root = JSONObject(prefs.getString("measurements", null) ?: return)
+        root.optJSONObject(type.toString())?.remove(date.toString())
+        prefs.edit().putString("measurements", root.toString()).apply()
+    }
+
+    private fun entriesFromJson(array: JSONArray): MutableList<Entry> {
         val list = mutableListOf<Entry>()
         for (i in 0 until array.length()) {
             val obj = array.getJSONObject(i)
+            val time = obj.optString("time")
             list.add(
                 Entry(
                     name = obj.optString("name"),
                     kcal = obj.optInt("kcal"),
-                    time = obj.optString("time"),
+                    time = time,
                     protein = obj.optDouble("protein", 0.0),
                     fat = obj.optDouble("fat", 0.0),
-                    carbs = obj.optDouble("carbs", 0.0)
+                    carbs = obj.optDouble("carbs", 0.0),
+                    // У старых записей приёма пищи нет — определяем по времени
+                    meal = if (obj.has("meal")) obj.getInt("meal") else mealForTime(time)
                 )
             )
         }
         return list
     }
 
-    fun save(date: LocalDate, entries: List<Entry>) {
-        if (entries.isEmpty()) {
-            prefs.edit().remove(key(date)).apply()
-            return
-        }
+    private fun entriesToJson(entries: List<Entry>): JSONArray {
         val array = JSONArray()
         for (entry in entries) {
             array.put(
@@ -135,9 +201,106 @@ class Store(context: Context) {
                     .put("protein", entry.protein)
                     .put("fat", entry.fat)
                     .put("carbs", entry.carbs)
+                    .put("meal", entry.meal)
             )
         }
-        prefs.edit().putString(key(date), array.toString()).apply()
+        return array
+    }
+
+    fun entriesFor(date: LocalDate): MutableList<Entry> {
+        val raw = prefs.getString(key(date), null) ?: return mutableListOf()
+        return entriesFromJson(JSONArray(raw))
+    }
+
+    fun save(date: LocalDate, entries: List<Entry>) {
+        if (entries.isEmpty()) {
+            prefs.edit().remove(key(date)).apply()
+            return
+        }
+        prefs.edit().putString(key(date), entriesToJson(entries).toString()).apply()
+    }
+
+    // ---------- Вода ----------
+
+    /** Дневная норма воды в мл. */
+    var waterGoal: Int
+        get() = prefs.getInt("water_goal", 2000)
+        set(value) = prefs.edit().putInt("water_goal", value).apply()
+
+    fun waterFor(date: LocalDate): Int = prefs.getInt("water_$date", 0)
+
+    fun setWater(date: LocalDate, ml: Int) {
+        if (ml <= 0) {
+            prefs.edit().remove("water_$date").apply()
+        } else {
+            prefs.edit().putInt("water_$date", ml).apply()
+        }
+    }
+
+    /** Норма белка в г/кг веса — для индикатора и калькулятора КБЖУ. */
+    var proteinPerKg: Double
+        get() = prefs.getFloat("protein_per_kg", 1.8f).toDouble()
+        set(value) = prefs.edit().putFloat("protein_per_kg", value.toFloat()).apply()
+
+    // ---------- Блюда (наборы продуктов с граммовками) ----------
+
+    /** Компонент блюда: продукт и его вес; КБЖУ на 100 г зафиксированы при создании. */
+    data class DishComponent(
+        val name: String,
+        val grams: Double,
+        val kcal100: Double,
+        val protein100: Double,
+        val fat100: Double,
+        val carbs100: Double
+    )
+
+    fun dishNames(): List<String> {
+        val obj = JSONObject(prefs.getString("dishes", null) ?: return emptyList())
+        return obj.keys().asSequence().toList().sorted()
+    }
+
+    fun dishComponents(name: String): List<DishComponent> {
+        val obj = JSONObject(prefs.getString("dishes", null) ?: return emptyList())
+        val array = obj.optJSONArray(name) ?: return emptyList()
+        val list = mutableListOf<DishComponent>()
+        for (i in 0 until array.length()) {
+            val item = array.getJSONObject(i)
+            list.add(
+                DishComponent(
+                    name = item.optString("n"),
+                    grams = item.optDouble("g", 0.0),
+                    kcal100 = item.optDouble("k", 0.0),
+                    protein100 = item.optDouble("p", 0.0),
+                    fat100 = item.optDouble("f", 0.0),
+                    carbs100 = item.optDouble("c", 0.0)
+                )
+            )
+        }
+        return list
+    }
+
+    fun saveDish(name: String, components: List<DishComponent>) {
+        val obj = JSONObject(prefs.getString("dishes", null) ?: "{}")
+        val array = JSONArray()
+        for (component in components) {
+            array.put(
+                JSONObject()
+                    .put("n", component.name)
+                    .put("g", component.grams)
+                    .put("k", component.kcal100)
+                    .put("p", component.protein100)
+                    .put("f", component.fat100)
+                    .put("c", component.carbs100)
+            )
+        }
+        obj.put(name, array)
+        prefs.edit().putString("dishes", obj.toString()).apply()
+    }
+
+    fun deleteDish(name: String) {
+        val obj = JSONObject(prefs.getString("dishes", null) ?: return)
+        obj.remove(name)
+        prefs.edit().putString("dishes", obj.toString()).apply()
     }
 
     fun products(): MutableList<Product> {
@@ -190,12 +353,25 @@ class Store(context: Context) {
     /** Полный дамп данных (цели, продукты, записи по дням) в JSON. */
     fun exportJson(): String {
         val days = JSONObject()
+        val water = JSONObject()
         for ((key, value) in prefs.all) {
             if (key.startsWith("entries_") && value is String) {
                 days.put(key.removePrefix("entries_"), JSONArray(value))
             }
+            if (key.startsWith("water_") && key != "water_goal" && value is Int) {
+                water.put(key.removePrefix("water_"), value)
+            }
         }
         return JSONObject()
+            .put("waterGoal", waterGoal)
+            .put("proteinPerKg", proteinPerKg)
+            .put("water", water)
+            .put("dishes", JSONObject(prefs.getString("dishes", "{}")))
+            .put("goalTrain", goalTrain)
+            .put("goalTrainProtein", goalTrainProtein)
+            .put("goalTrainFat", goalTrainFat)
+            .put("goalTrainCarbs", goalTrainCarbs)
+            .put("trainDays", JSONObject(prefs.getString("train_days", "{}")))
             .put("goal", goal)
             .put("goalProtein", goalProtein)
             .put("goalFat", goalFat)
@@ -210,6 +386,7 @@ class Store(context: Context) {
                     .put("activity", profileActivity)
             )
             .put("weights", JSONObject(prefs.getString("weights", "{}")))
+            .put("measurements", JSONObject(prefs.getString("measurements", "{}")))
             .put("products", JSONArray(prefs.getString("products", "[]")))
             .put("days", days)
             .toString(2)
@@ -242,6 +419,20 @@ class Store(context: Context) {
             editor.putInt("profile_activity", profile.optInt("activity", 2))
         }
         root.optJSONObject("weights")?.let { editor.putString("weights", it.toString()) }
+        root.optJSONObject("measurements")?.let { editor.putString("measurements", it.toString()) }
+        editor.putInt("water_goal", root.optInt("waterGoal", 2000))
+        editor.putFloat("protein_per_kg", root.optDouble("proteinPerKg", 1.8).toFloat())
+        root.optJSONObject("water")?.let { water ->
+            for (key in water.keys()) {
+                editor.putInt("water_$key", water.getInt(key))
+            }
+        }
+        root.optJSONObject("dishes")?.let { editor.putString("dishes", it.toString()) }
+        editor.putInt("goal_train", root.optInt("goalTrain", 0))
+        editor.putInt("goal_train_protein", root.optInt("goalTrainProtein", 0))
+        editor.putInt("goal_train_fat", root.optInt("goalTrainFat", 0))
+        editor.putInt("goal_train_carbs", root.optInt("goalTrainCarbs", 0))
+        root.optJSONObject("trainDays")?.let { editor.putString("train_days", it.toString()) }
         productsValue?.let { editor.putString("products", it.toString()) }
         daysValue?.let { days ->
             for (key in days.keys()) {
@@ -249,6 +440,44 @@ class Store(context: Context) {
             }
         }
         editor.apply()
+    }
+
+    /**
+     * Дневник в CSV (разделитель «;», как ждёт русский Excel):
+     * дата, КБЖУ за день, вода, вес, тренировочный день.
+     */
+    fun exportCsv(): String {
+        val dates = sortedSetOf<LocalDate>()
+        for (key in prefs.all.keys) {
+            val dateString = when {
+                key.startsWith("entries_") -> key.removePrefix("entries_")
+                key.startsWith("water_") && key != "water_goal" -> key.removePrefix("water_")
+                else -> null
+            }
+            dateString?.let {
+                try {
+                    dates.add(LocalDate.parse(it))
+                } catch (e: Exception) {
+                    // Не дата — пропускаем
+                }
+            }
+        }
+        dates.addAll(weights().map { it.first })
+
+        val weightByDate = weights().toMap()
+        val sb = StringBuilder("Дата;Ккал;Белки;Жиры;Углеводы;Вода (мл);Вес (кг);Тренировка\n")
+        for (date in dates) {
+            val entries = entriesFor(date)
+            sb.append(date).append(';')
+                .append(entries.sumOf { it.kcal }).append(';')
+                .append(fmt(round1(entries.sumOf { it.protein }))).append(';')
+                .append(fmt(round1(entries.sumOf { it.fat }))).append(';')
+                .append(fmt(round1(entries.sumOf { it.carbs }))).append(';')
+                .append(waterFor(date)).append(';')
+                .append(weightByDate[date]?.let { fmt(it) } ?: "").append(';')
+                .append(if (isTrainingDay(date)) 1 else 0).append('\n')
+        }
+        return sb.toString()
     }
 
     private fun key(date: LocalDate) = "entries_$date"
