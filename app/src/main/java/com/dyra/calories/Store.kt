@@ -254,7 +254,8 @@ class Store(context: Context) {
                     fat100 = obj.optDouble("fat", 0.0),
                     carbs100 = obj.optDouble("carbs", 0.0),
                     barcode = obj.optString("barcode").ifEmpty { null },
-                    uses = obj.optInt("uses", 0)
+                    uses = obj.optInt("uses", 0),
+                    lastGrams = obj.optDouble("last_g", 0.0)
                 )
             )
         }
@@ -271,6 +272,7 @@ class Store(context: Context) {
                 .put("fat", product.fat100)
                 .put("carbs", product.carbs100)
                 .put("uses", product.uses)
+            if (product.lastGrams > 0) obj.put("last_g", product.lastGrams)
             product.barcode?.let { obj.put("barcode", it) }
             array.put(obj)
         }
@@ -281,7 +283,7 @@ class Store(context: Context) {
      * Отметить использование продукта (для сортировки по частоте). Продукт из
      * встроенной или магазинной базы при первом использовании копируется в свою.
      */
-    fun rememberProduct(product: Product) {
+    fun rememberProduct(product: Product, grams: Double) {
         val list = products()
         val key = FoodText.normalize(product.name)
         val index = list.indexOfFirst {
@@ -289,11 +291,31 @@ class Store(context: Context) {
                 FoodText.normalize(it.name) == key
         }
         if (index >= 0) {
-            list[index] = list[index].copy(uses = list[index].uses + 1)
+            list[index] = list[index].copy(uses = list[index].uses + 1, lastGrams = grams)
         } else {
-            list.add(product.copy(uses = 1))
+            list.add(product.copy(uses = 1, lastGrams = grams))
         }
         saveProducts(list)
+    }
+
+    /**
+     * Блюдо как продукт: КБЖУ на 100 г от общего веса компонентов,
+     * lastGrams — вес всего блюда (порция по умолчанию).
+     */
+    fun dishProduct(name: String): Product? {
+        val components = dishComponents(name)
+        val grams = components.sumOf { it.grams }
+        if (grams <= 0) return null
+        fun per100(value: (DishComponent) -> Double) =
+            round1(components.sumOf { value(it) * it.grams / 100.0 } * 100.0 / grams)
+        return Product(
+            name = name,
+            kcal100 = per100 { it.kcal100 },
+            protein100 = per100 { it.protein100 },
+            fat100 = per100 { it.fat100 },
+            carbs100 = per100 { it.carbs100 },
+            lastGrams = round1(grams)
+        )
     }
 
     /** Полный дамп данных (цели, продукты, записи по дням) в JSON. */

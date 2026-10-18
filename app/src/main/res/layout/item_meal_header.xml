@@ -5,8 +5,8 @@
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingHorizontal="4dp"
-    android:paddingTop="14dp"
-    android:paddingBottom="2dp">
+    android:paddingTop="6dp"
+    android:paddingBottom="0dp">
 
     <TextView
         android:id="@+id/mealTitle"
@@ -23,5 +23,17 @@
         android:layout_height="wrap_content"
         android:textColor="#888888"
         android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/mealAdd"
+        android:layout_width="40dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="4dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/add_food_title"
+        android:gravity="center"
+        android:text="+"
+        android:textColor="?attr/colorPrimary"
+        android:textSize="22sp" />
 
 </LinearLayout>

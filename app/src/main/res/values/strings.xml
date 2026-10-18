@@ -252,4 +252,26 @@
     <string name="store_db_failed">Загрузка не удалась — старая база (если была) не тронута</string>
     <string name="store_db_deleted">База магазинных товаров удалена</string>
     <string name="store_found">Найдено в базе магазинных товаров — проверьте КБЖУ перед сохранением</string>
+
+    <!-- Экран добавления еды -->
+    <string name="add_food_title">Добавить еду</string>
+    <string name="add_food_button">🔍 Добавить еду…</string>
+    <string name="back">Назад</string>
+    <string name="done">Готово</string>
+    <string name="tab_recent">Недавние</string>
+    <string name="tab_dishes">Блюда</string>
+    <string name="recent_empty">Здесь появятся продукты, которые вы добавляете.\n\nНачните вводить название — поиск идёт по встроенной базе, вашим продуктам и базе магазинных товаров.</string>
+    <string name="dishes_empty">Блюд пока нет.\nСоздайте блюдо в меню ☰ → Блюда.</string>
+    <string name="added_summary">%1$s · добавлено: %2$d, %3$d ккал</string>
+    <string name="grams_short">г</string>
+    <string name="portion_result">= %1$d ккал\nБ %2$s • Ж %3$s • У %4$s</string>
+    <string name="portion_grams">%s г</string>
+    <string name="portion_whole_dish">Всё блюдо, %s г</string>
+    <string name="entry_added">Добавлено: %s</string>
+    <string name="dish_row_title">🍱 %s</string>
+    <string name="dish_row_details">всё блюдо %1$d ккал (%2$s г) · %3$s ккал/100 г</string>
+
+    <!-- Полоски БЖУ на главном экране -->
+    <string name="macro_bar_goal">%1$s %2$s / %3$d</string>
+    <string name="macro_bar_plain">%1$s %2$s г</string>
 </resources>

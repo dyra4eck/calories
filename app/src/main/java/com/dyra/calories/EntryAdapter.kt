@@ -7,13 +7,15 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
 /**
- * Список записей дня, сгруппированный по приёмам пищи с подытогами калорий.
- * Колбэки получают индекс записи в исходном списке entries.
+ * Список записей дня по приёмам пищи: заголовок каждого приёма (даже пустого)
+ * с подытогом калорий и кнопкой «+». Колбэки записей получают индекс записи
+ * в исходном списке entries, onAdd — номер приёма пищи.
  */
 class EntryAdapter(
     private val entries: List<Entry>,
     private val onClick: (Int) -> Unit,
-    private val onLongClick: (Int) -> Unit
+    private val onLongClick: (Int) -> Unit,
+    private val onAdd: (Int) -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private sealed class Row {
@@ -37,7 +39,6 @@ class EntryAdapter(
         rows.clear()
         for (meal in 0 until Entry.MEAL_COUNT) {
             val indices = entries.indices.filter { entries[it].meal == meal }
-            if (indices.isEmpty()) continue
             rows.add(Row.Header(meal, indices.sumOf { entries[it].kcal }))
             indices.mapTo(rows) { Row.Item(it) }
         }
@@ -49,6 +50,7 @@ class EntryAdapter(
     class HeaderHolder(view: View) : RecyclerView.ViewHolder(view) {
         val title: TextView = view.findViewById(R.id.mealTitle)
         val kcal: TextView = view.findViewById(R.id.mealKcal)
+        val add: View = view.findViewById(R.id.mealAdd)
     }
 
     class Holder(view: View) : RecyclerView.ViewHolder(view) {
@@ -76,24 +78,28 @@ class EntryAdapter(
                 holder as HeaderHolder
                 holder.title.text =
                     context.resources.getStringArray(R.array.meals)[row.meal]
-                holder.kcal.text = context.getString(R.string.kcal_value, row.kcal)
+                holder.kcal.text =
+                    if (row.kcal > 0) context.getString(R.string.kcal_value, row.kcal) else ""
+                holder.add.setOnClickListener { onAdd(row.meal) }
             }
             is Row.Item -> {
                 holder as Holder
                 val entry = entries[row.index]
                 holder.name.text = entry.name
-                holder.time.text = entry.time
                 holder.kcal.text = context.getString(R.string.kcal_value, entry.kcal)
 
+                // БЖУ и время одной строкой — так список компактнее
                 val hasMacros = entry.protein > 0 || entry.fat > 0 || entry.carbs > 0
-                holder.macros.visibility = if (hasMacros) View.VISIBLE else View.GONE
-                if (hasMacros) {
-                    holder.macros.text = context.getString(
+                holder.time.visibility = View.GONE
+                holder.macros.text = if (hasMacros) {
+                    context.getString(
                         R.string.entry_macros,
                         fmt(entry.protein),
                         fmt(entry.fat),
                         fmt(entry.carbs)
-                    )
+                    ) + " · " + entry.time
+                } else {
+                    entry.time
                 }
 
                 holder.itemView.setOnClickListener {

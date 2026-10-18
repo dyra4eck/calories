@@ -6,6 +6,7 @@
     <color name="macro_protein">#2E7D32</color>
     <color name="macro_fat">#F9A825</color>
     <color name="macro_carbs">#1565C0</color>
+    <color name="macro_over">#C62828</color>
 
     <!-- Экран сканера -->
     <color name="scanner_laser">#66BB6A</color>

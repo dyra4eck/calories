@@ -12,7 +12,9 @@ data class Product(
     val carbs100: Double,
     val barcode: String? = null,
     /** Сколько раз продукт добавляли в дневник — для сортировки подсказок. */
-    val uses: Int = 0
+    val uses: Int = 0,
+    /** Вес последней порции в граммах; 0 — ещё не добавляли. */
+    val lastGrams: Double = 0.0
 )
 
 /** Округление до одного знака после запятой. */

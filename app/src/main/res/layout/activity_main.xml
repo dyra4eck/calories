@@ -10,9 +10,11 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingHorizontal="16dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="12dp">
 
-        <!-- Переключение дня -->
+        <!-- Меню и переключение дня -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -41,7 +43,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:textSize="20sp"
+                android:textSize="18sp"
                 android:textStyle="bold"
                 tools:text="Сегодня" />
 
@@ -52,20 +54,25 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/next_day"
                 android:src="@android:drawable/ic_media_next" />
+
+            <!-- Пустое место размером с кнопку меню, чтобы дата была по центру -->
+            <Space
+                android:layout_width="48dp"
+                android:layout_height="48dp" />
         </LinearLayout>
 
-        <!-- Сводка дня: кольцо калорий -->
+        <!-- Сводка дня: калории -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="4dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <com.dyra.calories.MacroRingView
                 android:id="@+id/kcalRing"
-                android:layout_width="128dp"
-                android:layout_height="128dp" />
+                android:layout_width="96dp"
+                android:layout_height="96dp" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -78,7 +85,7 @@
                     android:id="@+id/remainingText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textSize="18sp"
+                    android:textSize="17sp"
                     android:textStyle="bold"
                     tools:text="Осталось: 1200 ккал" />
 
@@ -86,15 +93,22 @@
                     android:id="@+id/goalText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
                     android:paddingVertical="4dp"
                     android:textColor="?attr/colorPrimary"
-                    android:textSize="15sp"
+                    android:textSize="14sp"
                     tools:text="Цель: 2000 ✎" />
+
+                <TextView
+                    android:id="@+id/proteinPerKgText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#888888"
+                    android:textSize="12sp"
+                    tools:text="Белок: 1,4 г/кг • цель 2 г/кг" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Кольца БЖУ -->
+        <!-- БЖУ: три тонкие полоски -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -104,180 +118,148 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
                 android:layout_weight="1"
-                android:gravity="center_horizontal"
                 android:orientation="vertical">
 
-                <com.dyra.calories.MacroRingView
-                    android:id="@+id/proteinRing"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp" />
-
                 <TextView
+                    android:id="@+id/proteinLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/label_protein"
-                    android:textColor="#888888"
-                    android:textSize="12sp" />
+                    android:textSize="12sp"
+                    tools:text="Белки 45 / 120" />
+
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/proteinBar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    app:trackCornerRadius="3dp"
+                    app:trackThickness="6dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/fatLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="12sp"
+                    tools:text="Жиры 30 / 70" />
+
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/fatBar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    app:trackCornerRadius="3dp"
+                    app:trackThickness="6dp" />
             </LinearLayout>
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:gravity="center_horizontal"
                 android:orientation="vertical">
 
-                <com.dyra.calories.MacroRingView
-                    android:id="@+id/fatRing"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp" />
-
                 <TextView
+                    android:id="@+id/carbsLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/label_fat"
-                    android:textColor="#888888"
-                    android:textSize="12sp" />
-            </LinearLayout>
+                    android:textSize="12sp"
+                    tools:text="Углеводы 120 / 250" />
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-
-                <com.dyra.calories.MacroRingView
-                    android:id="@+id/carbsRing"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/carbsBar"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/label_carbs"
-                    android:textColor="#888888"
-                    android:textSize="12sp" />
+                    android:layout_marginTop="3dp"
+                    app:trackCornerRadius="3dp"
+                    app:trackThickness="6dp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Белок на кг веса -->
-        <TextView
-            android:id="@+id/proteinPerKgText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:gravity="center"
-            android:textColor="#888888"
-            android:textSize="13sp"
-            tools:text="Белок: 1,4 г/кг • цель 2 г/кг" />
-
-        <!-- Вода -->
+        <!-- Вода: одна строка -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="6dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/waterText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingVertical="4dp"
+                android:textSize="14sp"
+                tools:text="💧 0,75 / 2 л" />
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/waterProgress"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginHorizontal="10dp"
                 android:layout_weight="1"
-                android:paddingVertical="4dp"
-                android:textSize="15sp"
-                tools:text="💧 0,75 / 2 л" />
+                app:indicatorColor="#2196F3"
+                app:trackCornerRadius="3dp"
+                app:trackThickness="6dp" />
 
             <Button
                 android:id="@+id/waterAddButton"
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minHeight="40dp"
-                android:text="@string/water_add" />
+                android:minHeight="36dp"
+                android:paddingHorizontal="12dp"
+                android:text="@string/water_add"
+                android:textSize="13sp" />
         </LinearLayout>
 
-        <ProgressBar
-            android:id="@+id/waterProgress"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:progressTint="#2196F3" />
-
-        <!-- Список приёмов пищи -->
+        <!-- Дневник по приёмам пищи -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/entryList"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="4dp"
             android:layout_weight="1"
-            android:clipToPadding="false" />
+            android:clipToPadding="false"
+            android:paddingBottom="8dp" />
 
-        <TextView
-            android:id="@+id/emptyText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:padding="16dp"
-            android:text="@string/empty_day"
-            android:textColor="#888888" />
-
-        <!-- Чипсы частых продуктов -->
-        <HorizontalScrollView
-            android:id="@+id/chipScroll"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:scrollbars="none">
-
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/chipGroup"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:singleLine="true" />
-        </HorizontalScrollView>
-
-        <!-- Добавление записи: поиск по базе продуктов -->
+        <!-- Добавить еду: открывает экран поиска -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <ImageButton
-                android:id="@+id/productsButton"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/dishes_title"
-                android:src="@drawable/ic_dish" />
-
-            <AutoCompleteTextView
-                android:id="@+id/searchInput"
+            <TextView
+                android:id="@+id/addFoodButton"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="48dp"
                 android:layout_weight="1"
-                android:completionThreshold="1"
-                android:hint="@string/search_hint"
-                android:imeOptions="actionSearch"
-                android:inputType="text"
-                android:maxLines="1" />
+                android:background="@drawable/bg_search_field"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="18dp"
+                android:text="@string/add_food_button"
+                android:textColor="#888888"
+                android:textSize="16sp" />
 
             <ImageButton
                 android:id="@+id/scanButton"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
+                android:layout_marginStart="4dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/scan_button"
                 android:src="@android:drawable/ic_menu_camera" />
         </LinearLayout>
-
     </LinearLayout>
 
     <com.google.android.material.navigation.NavigationView

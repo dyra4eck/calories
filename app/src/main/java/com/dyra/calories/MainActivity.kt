@@ -11,7 +11,6 @@ import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.ArrayAdapter
-import android.widget.AutoCompleteTextView
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.TextView
@@ -20,20 +19,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import android.view.HapticFeedbackConstants
-import android.widget.HorizontalScrollView
 import android.widget.ProgressBar
 import android.widget.Spinner
-import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.chip.Chip
-import com.google.android.material.chip.ChipGroup
 import com.google.android.material.navigation.NavigationView
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.Snackbar
-import com.journeyapps.barcodescanner.ScanContract
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -49,31 +44,25 @@ class MainActivity : AppCompatActivity() {
     private lateinit var goalText: TextView
     private lateinit var remainingText: TextView
     private lateinit var kcalRing: MacroRingView
-    private lateinit var proteinRing: MacroRingView
-    private lateinit var fatRing: MacroRingView
-    private lateinit var carbsRing: MacroRingView
-    private lateinit var emptyText: TextView
-    private lateinit var searchInput: AutoCompleteTextView
+    private lateinit var proteinBar: LinearProgressIndicator
+    private lateinit var fatBar: LinearProgressIndicator
+    private lateinit var carbsBar: LinearProgressIndicator
+    private lateinit var proteinLabel: TextView
+    private lateinit var fatLabel: TextView
+    private lateinit var carbsLabel: TextView
     private lateinit var nextDayButton: ImageButton
     private lateinit var drawerLayout: DrawerLayout
     private lateinit var navView: NavigationView
     private lateinit var proteinPerKgText: TextView
     private lateinit var waterText: TextView
     private lateinit var waterProgress: ProgressBar
-    private lateinit var chipScroll: HorizontalScrollView
-    private lateinit var chipGroup: ChipGroup
     private lateinit var entryList: RecyclerView
 
     private var date: LocalDate = LocalDate.now()
     private val entries = mutableListOf<Entry>()
-    private var searchProducts: List<Product> = emptyList()
 
     private val dateFormat = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("ru"))
     private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
-
-    private val scanLauncher = registerForActivityResult(ScanContract()) { result ->
-        result.contents?.let { onBarcodeScanned(it) }
-    }
 
     private val exportLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -113,7 +102,6 @@ class MainActivity : AppCompatActivity() {
                 store.importJson(text)
                 date = LocalDate.now()
                 loadDate()
-                refreshSearchAdapter()
                 Toast.makeText(this, R.string.import_done, Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
                 Toast.makeText(this, R.string.import_error, Toast.LENGTH_SHORT).show()
@@ -130,23 +118,18 @@ class MainActivity : AppCompatActivity() {
         goalText = findViewById(R.id.goalText)
         remainingText = findViewById(R.id.remainingText)
         kcalRing = findViewById(R.id.kcalRing)
-        proteinRing = findViewById(R.id.proteinRing)
-        fatRing = findViewById(R.id.fatRing)
-        carbsRing = findViewById(R.id.carbsRing)
-        emptyText = findViewById(R.id.emptyText)
-        searchInput = findViewById(R.id.searchInput)
+        proteinBar = findViewById(R.id.proteinBar)
+        fatBar = findViewById(R.id.fatBar)
+        carbsBar = findViewById(R.id.carbsBar)
+        proteinLabel = findViewById(R.id.proteinLabel)
+        fatLabel = findViewById(R.id.fatLabel)
+        carbsLabel = findViewById(R.id.carbsLabel)
         nextDayButton = findViewById(R.id.nextDayButton)
         drawerLayout = findViewById(R.id.drawerLayout)
         navView = findViewById(R.id.navView)
         proteinPerKgText = findViewById(R.id.proteinPerKgText)
         waterText = findViewById(R.id.waterText)
         waterProgress = findViewById(R.id.waterProgress)
-        chipScroll = findViewById(R.id.chipScroll)
-        chipGroup = findViewById(R.id.chipGroup)
-
-        proteinRing.setRingColor(ContextCompat.getColor(this, R.color.macro_protein))
-        fatRing.setRingColor(ContextCompat.getColor(this, R.color.macro_fat))
-        carbsRing.setRingColor(ContextCompat.getColor(this, R.color.macro_carbs))
 
         setUpDrawer()
         widenDrawerSwipeZone()
@@ -155,7 +138,8 @@ class MainActivity : AppCompatActivity() {
         adapter = EntryAdapter(
             entries,
             onClick = { position -> showEditEntryDialog(position) },
-            onLongClick = { position -> confirmDelete(position) }
+            onLongClick = { position -> confirmDelete(position) },
+            onAdd = { meal -> startActivity(AddFoodActivity.intent(this, date, meal)) }
         )
         entryList.layoutManager = LinearLayoutManager(this)
         entryList.adapter = adapter
@@ -173,22 +157,13 @@ class MainActivity : AppCompatActivity() {
         findViewById<ImageButton>(R.id.menuButton).setOnClickListener {
             drawerLayout.openDrawer(GravityCompat.START)
         }
-        findViewById<ImageButton>(R.id.productsButton).setOnClickListener { showDishesDialog() }
-        findViewById<ImageButton>(R.id.scanButton).setOnClickListener { startScan() }
-        goalText.setOnClickListener { editGoals() }
-
-        searchInput.threshold = 1
-        searchInput.setAdapter(FoodSearchAdapter(this))
-        searchInput.setOnItemClickListener { parent, _, position, _ ->
-            val row = parent.getItemAtPosition(position) as FoodSearchAdapter.Row
-            searchInput.text.clear()
-            when (row) {
-                is FoodSearchAdapter.Row.Food -> askGrams(row.hit.product)
-                is FoodSearchAdapter.Row.Online ->
-                    OnlineSearchDialog.runSearch(this, row.query) { product -> saveNewProduct(product) }
-                FoodSearchAdapter.Row.DownloadStore -> StoreFoodsDialog.show(this)
-            }
+        findViewById<View>(R.id.addFoodButton).setOnClickListener {
+            startActivity(AddFoodActivity.intent(this, date))
         }
+        findViewById<ImageButton>(R.id.scanButton).setOnClickListener {
+            startActivity(AddFoodActivity.intent(this, date, scan = true))
+        }
+        goalText.setOnClickListener { editGoals() }
 
         loadDate()
         maybeCheckForUpdate()
@@ -196,9 +171,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        // База могла измениться на экране продуктов, цели — на экране веса
-        refreshSearchAdapter()
-        refreshSummary()
+        // Записи могли добавиться на экране добавления еды, цели — на экране веса
+        loadDate()
         refreshReminderMenuItem()
     }
 
@@ -210,27 +184,6 @@ class MainActivity : AppCompatActivity() {
         store.products().sortedWith(
             compareByDescending<Product> { it.uses }.thenBy { it.name.lowercase() }
         )
-
-    private fun refreshSearchAdapter() {
-        searchProducts = sortedProducts()
-        refreshChips()
-    }
-
-    /** Чипсы топ-5 частых продуктов — добавление в один тап. */
-    private fun refreshChips() {
-        val top = searchProducts.filter { it.uses > 0 }.take(5)
-        chipGroup.removeAllViews()
-        chipScroll.visibility = if (top.isEmpty()) View.GONE else View.VISIBLE
-        for (product in top) {
-            chipGroup.addView(
-                Chip(this).apply {
-                    text = product.name
-                    isCheckable = false
-                    setOnClickListener { askGrams(product) }
-                }
-            )
-        }
-    }
 
     private fun shiftDate(days: Long) {
         val newDate = date.plusDays(days)
@@ -409,11 +362,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showDishesDialog() {
         val dishes = store.dishNames()
-        val items = mutableListOf(
-            getString(R.string.dish_create),
-            getString(R.string.manual_entry_option),
-            getString(R.string.copy_yesterday)
-        )
+        val items = mutableListOf(getString(R.string.dish_create))
         dishes.mapTo(items) { name ->
             val totals = dishTotals(store.dishComponents(name))
             getString(R.string.dish_item, name, totals.kcal.roundToInt())
@@ -423,34 +372,11 @@ class MainActivity : AppCompatActivity() {
             .setItems(items.toTypedArray()) { _, which ->
                 when {
                     which == 0 -> askDishName()
-                    which == 1 -> showEntryDialog(null)
-                    which == 2 -> copyYesterday()
-                    else -> showDishActions(dishes[which - 3])
+                    else -> showDishActions(dishes[which - 1])
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
-    }
-
-    private fun appendEntries(added: List<Entry>) {
-        entries.addAll(added)
-        store.save(date, entries)
-        adapter.rebuild()
-        refreshSummary()
-        Toast.makeText(
-            this,
-            getString(R.string.entries_added, added.size),
-            Toast.LENGTH_SHORT
-        ).show()
-    }
-
-    private fun copyYesterday() {
-        val yesterday = store.entriesFor(date.minusDays(1))
-        if (yesterday.isEmpty()) {
-            Toast.makeText(this, R.string.yesterday_empty, Toast.LENGTH_SHORT).show()
-            return
-        }
-        appendEntries(yesterday)
     }
 
     private fun showDishActions(name: String) {
@@ -755,110 +681,6 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    // ---------- Добавление еды ----------
-
-    private fun startScan() {
-        scanLauncher.launch(ScanActivity.options())
-    }
-
-    /** Сохранить новый продукт в свою базу и сразу спросить вес порции. */
-    private fun saveNewProduct(product: Product) {
-        val products = store.products()
-        products.add(product)
-        store.saveProducts(products)
-        refreshSearchAdapter()
-        askGrams(product)
-    }
-
-    /**
-     * Отсканирован код: если он уже привязан к продукту в базе — сразу
-     * спрашиваем вес; иначе ищем его в общей базе продуктов, а при неудаче
-     * предлагаем создать продукт вручную.
-     */
-    private fun onBarcodeScanned(code: String) {
-        val existing = store.products().find { it.barcode == code }
-        if (existing != null) {
-            askGrams(existing)
-            return
-        }
-        // Скачанная база магазинных товаров работает без интернета
-        StoreFoods.byBarcode(this, code)?.let { found ->
-            Toast.makeText(this, R.string.store_found, Toast.LENGTH_SHORT).show()
-            ProductDialog.show(this, R.string.add_product, found, code) { product ->
-                saveNewProduct(product)
-            }
-            return
-        }
-        val progress = showProgressDialog(this, R.string.online_lookup_progress)
-        FoodFacts.byBarcode(code) { found ->
-            if (isFinishing || !progress.isShowing) return@byBarcode
-            progress.dismiss()
-            if (found != null) {
-                Toast.makeText(this, R.string.online_found, Toast.LENGTH_SHORT).show()
-                ProductDialog.show(this, R.string.add_product, found, code) { product ->
-                    saveNewProduct(product)
-                }
-            } else {
-                askCreateProduct(code)
-            }
-        }
-    }
-
-    private fun askCreateProduct(code: String) {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.barcode_unknown_title)
-            .setMessage(getString(R.string.barcode_unknown_message, code))
-            .setPositiveButton(R.string.add_product) { _, _ ->
-                ProductDialog.show(this, R.string.add_product, null, code) { product ->
-                    saveNewProduct(product)
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    /** Спросить вес порции и добавить запись с пересчитанным КБЖУ. */
-    private fun askGrams(product: Product) {
-        val input = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
-            hint = getString(R.string.grams_hint)
-        }
-        AlertDialog.Builder(this)
-            .setTitle(product.name)
-            .setMessage(
-                getString(
-                    R.string.product_info,
-                    fmt(product.kcal100),
-                    fmt(product.protein100),
-                    fmt(product.fat100),
-                    fmt(product.carbs100)
-                )
-            )
-            .setView(input)
-            .setPositiveButton(R.string.add_word) { _, _ ->
-                val grams = parseNum(input.text.toString())
-                if (grams == null || grams <= 0) {
-                    Toast.makeText(this, R.string.enter_grams, Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                val factor = grams / 100.0
-                addEntry(
-                    Entry(
-                        name = "${product.name} (${fmt(grams)} г)",
-                        kcal = (product.kcal100 * factor).roundToInt(),
-                        time = LocalTime.now().format(timeFormat),
-                        protein = round1(product.protein100 * factor),
-                        fat = round1(product.fat100 * factor),
-                        carbs = round1(product.carbs100 * factor)
-                    )
-                )
-                store.rememberProduct(product)
-                refreshSearchAdapter()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
     private fun showEditEntryDialog(position: Int) {
         if (position !in entries.indices) return
         showEntryDialog(position)
@@ -982,13 +804,25 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Сводка дня ----------
 
-    private fun updateMacroRing(ring: MacroRingView, value: Double, goalGrams: Int) {
-        val sub = if (goalGrams > 0) {
-            getString(R.string.ring_slash, goalGrams)
+    /** «Белки 45 / 120»; полоска краснеет при превышении цели. */
+    private fun updateMacroBar(
+        bar: LinearProgressIndicator,
+        label: TextView,
+        labelRes: Int,
+        value: Double,
+        goalGrams: Int,
+        colorRes: Int
+    ) {
+        val shown = fmt(round1(value))
+        label.text = if (goalGrams > 0) {
+            getString(R.string.macro_bar_goal, getString(labelRes), shown, goalGrams)
         } else {
-            getString(R.string.ring_grams)
+            getString(R.string.macro_bar_plain, getString(labelRes), shown)
         }
-        ring.setData(value, goalGrams.toDouble(), fmt(round1(value)), sub)
+        val over = goalGrams > 0 && value > goalGrams
+        bar.setIndicatorColor(getColor(if (over) R.color.macro_over else colorRes))
+        bar.max = if (goalGrams > 0) goalGrams else 1
+        bar.setProgressCompat(if (goalGrams > 0) value.roundToInt().coerceAtMost(goalGrams) else 0, false)
     }
 
     private fun refreshSummary() {
@@ -1011,14 +845,15 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.exceeded, -remaining)
         }
 
-        updateMacroRing(proteinRing, entries.sumOf { it.protein }, goals.protein)
-        updateMacroRing(fatRing, entries.sumOf { it.fat }, goals.fat)
-        updateMacroRing(carbsRing, entries.sumOf { it.carbs }, goals.carbs)
+        updateMacroBar(proteinBar, proteinLabel, R.string.label_protein,
+            entries.sumOf { it.protein }, goals.protein, R.color.macro_protein)
+        updateMacroBar(fatBar, fatLabel, R.string.label_fat,
+            entries.sumOf { it.fat }, goals.fat, R.color.macro_fat)
+        updateMacroBar(carbsBar, carbsLabel, R.string.label_carbs,
+            entries.sumOf { it.carbs }, goals.carbs, R.color.macro_carbs)
 
         refreshProteinPerKg()
         refreshWater()
-
-        emptyText.visibility = if (entries.isEmpty()) TextView.VISIBLE else TextView.GONE
 
         WidgetProvider.updateAll(this)
     }
