@@ -14,13 +14,13 @@
     <string name="name_hint">Название</string>
     <string name="search_hint">Найти продукт: гречка, творог 5…</string>
     <string name="menu_title">Меню</string>
-    <string name="menu_stats">📊 Статистика</string>
-    <string name="menu_weight">⚖️ Вес и параметры</string>
-    <string name="menu_products">🍏 База продуктов</string>
-    <string name="menu_reminder">⏰ Напоминание</string>
-    <string name="menu_export">💾 Экспорт данных в файл</string>
-    <string name="menu_import">📥 Импорт данных из файла</string>
-    <string name="menu_updates">🔄 Проверить обновления</string>
+    <string name="menu_stats">Статистика</string>
+    <string name="menu_weight">Вес и параметры</string>
+    <string name="menu_products">База продуктов</string>
+    <string name="menu_reminder">Напоминание</string>
+    <string name="menu_export">Экспорт данных в файл</string>
+    <string name="menu_import">Импорт данных из файла</string>
+    <string name="menu_updates">Проверить обновления</string>
     <string name="version_label">Версия %s</string>
     <string name="label_protein">Белки</string>
     <string name="label_fat">Жиры</string>
@@ -54,7 +54,7 @@
     <string name="no_products">База пуста.\nДобавьте продукты с их КБЖУ на 100 г.</string>
     <string name="pick_product">Что добавить?</string>
     <string name="manage_products">База продуктов</string>
-    <string name="manual_entry_option">✏️ Ввести вручную (ккал + БЖУ)</string>
+    <string name="manual_entry_option">Ввести вручную (ккал + БЖУ)</string>
     <string name="detailed_add">Новая запись</string>
     <string name="grams_hint">Вес порции, г</string>
     <string name="per_100g">Значения на 100 грамм</string>
@@ -62,7 +62,7 @@
     <string name="kcal_full_hint">Калории</string>
     <string name="per_100g_with_barcode">Значения на 100 грамм • код %s</string>
     <string name="product_barcode_line">Штрих-код: %s</string>
-    <string name="scan_option">📷 Сканировать штрих-код</string>
+    <string name="scan_option">Сканировать штрих-код</string>
     <string name="scan_button">Сканировать код</string>
     <string name="scan_prompt">Наведите камеру на штрих-код продукта</string>
     <string name="scan_title">Сканирование</string>
@@ -76,7 +76,7 @@
     <!-- Общая база продуктов (Open Food Facts) -->
     <string name="online_lookup_progress">Ищем штрих-код в общей базе продуктов…</string>
     <string name="online_found">Найдено в общей базе — проверьте КБЖУ перед сохранением</string>
-    <string name="online_search_option">🌐 Найти в общей базе (интернет)</string>
+    <string name="online_search_option">Найти в общей базе (интернет)</string>
     <string name="online_search_title">Поиск в общей базе</string>
     <string name="online_search_hint">Название продукта</string>
     <string name="online_search_progress">Ищем в общей базе продуктов…</string>
@@ -87,26 +87,26 @@
     <!-- Приёмы пищи, вода, шаблоны -->
     <string name="entry_deleted">Удалено: %s</string>
     <string name="undo">Вернуть</string>
-    <string name="water_line">💧 Вода: %1$s / %2$s л</string>
+    <string name="water_line">Вода: %1$s / %2$s л</string>
     <string name="water_add">+250 мл</string>
     <string name="water_title">Вода</string>
     <string name="water_goal_hint">Дневная норма, мл</string>
     <string name="water_reset">Сбросить день</string>
     <string name="protein_per_kg_line">Белок: %1$s г/кг • цель %2$s г/кг</string>
-    <string name="copy_yesterday">↩️ Повторить вчерашний день</string>
+    <string name="copy_yesterday">Повторить вчерашний день</string>
     <string name="yesterday_empty">За вчера нет записей</string>
     <string name="entries_added">Добавлено записей: %d</string>
 
     <!-- Блюда: наборы продуктов с граммовками -->
-    <string name="menu_dishes">🍱 Блюда</string>
+    <string name="menu_dishes">Блюда</string>
     <string name="dishes_title">Блюда</string>
-    <string name="dish_create">➕ Создать блюдо</string>
+    <string name="dish_create">Создать блюдо</string>
     <string name="dish_create_title">Новое блюдо</string>
     <string name="dish_name_hint">Название блюда (например, «Завтрак 1»)</string>
-    <string name="dish_item">🍱 %1$s — %2$d ккал</string>
+    <string name="dish_item">%1$s — %2$d ккал</string>
     <string name="dish_add">Добавить в дневник</string>
     <string name="dish_composition">Состав</string>
-    <string name="dish_done">Готово ✓</string>
+    <string name="dish_done">Готово</string>
     <string name="dish_saved">Блюдо сохранено</string>
     <string name="dish_deleted">Блюдо удалено</string>
     <string name="dish_pick_product">«%s»: выберите продукт</string>
@@ -114,13 +114,13 @@
     <string name="dish_totals">Итого: %1$d ккал • Б %2$s • Ж %3$s • У %4$s (%5$s г)</string>
     <string name="protein_per_kg_hint">Белок, г/кг веса</string>
     <string name="apply_goals_ok">Установить</string>
-    <string name="menu_csv">📄 Экспорт дневника в CSV</string>
+    <string name="menu_csv">Экспорт дневника в CSV</string>
 
     <string-array name="meals">
-        <item>🍳 Завтрак</item>
-        <item>🍲 Обед</item>
-        <item>🍽 Ужин</item>
-        <item>🥜 Перекус</item>
+        <item>Завтрак</item>
+        <item>Обед</item>
+        <item>Ужин</item>
+        <item>Перекус</item>
     </string-array>
 
     <!-- Вес и параметры тела -->
@@ -133,7 +133,7 @@
     <string name="weight_target_none">Целевой вес не задан</string>
     <string name="weight_to_lose">сбросить ещё %s кг</string>
     <string name="weight_to_gain">набрать ещё %s кг</string>
-    <string name="weight_reached">цель достигнута 🎉</string>
+    <string name="weight_reached">цель достигнута</string>
     <string name="add_weight">Записать вес</string>
     <string name="set_target_weight">Целевой вес</string>
     <string name="weight_kg_hint">Вес, кг</string>
@@ -166,9 +166,9 @@
     <string name="calc_need_weight">Сначала запишите текущий вес</string>
     <string name="calc_title">Расчёт по формуле Миффлина-Сан Жеора</string>
     <string name="calc_subtitle">Основной обмен %1$d ккал • Суточный расход %2$d ккал</string>
-    <string name="goal_gain">💪 Набор мышечной массы</string>
-    <string name="goal_maintain">⚖️ Поддержание веса</string>
-    <string name="goal_lose">📉 Похудение</string>
+    <string name="goal_gain">Набор мышечной массы</string>
+    <string name="goal_maintain">Поддержание веса</string>
+    <string name="goal_lose">Похудение</string>
     <string name="calc_line">%1$s\n%2$d ккал • Б %3$d г • Ж %4$d г • У %5$d г</string>
     <string name="apply_goals_title">Установить как дневные цели?</string>
     <string name="apply_goals_message">Калории: %1$d ккал\nБелки: %2$d г\nЖиры: %3$d г\nУглеводы: %4$d г</string>
@@ -203,9 +203,9 @@
     <string name="stats_hint">Столбики — калории по дням (пунктир — цель, красный — превышение). Ниже — БЖУ по дням в граммах.</string>
     <string name="period_7">7 дней</string>
     <string name="period_30">30 дней</string>
-    <string name="legend_protein">■ Белки</string>
-    <string name="legend_fat">■ Жиры</string>
-    <string name="legend_carbs">■ Углеводы</string>
+    <string name="legend_protein">Белки</string>
+    <string name="legend_fat">Жиры</string>
+    <string name="legend_carbs">Углеводы</string>
     <string name="stats_summary">Дней с записями: %1$d из %2$d\nВсего: %3$d ккал\nВ среднем за день: %4$d ккал\nСредние БЖУ за день:\nБ %5$s г • Ж %6$s г • У %7$s г</string>
     <string name="reminder_title">Напоминание</string>
     <string name="reminder_menu_off">Напоминание: выключено</string>
@@ -228,15 +228,15 @@
     <string name="carbs_hint">Углеводы, г</string>
 
     <!-- Поиск по всем базам -->
-    <string name="source_mine">★ мой</string>
+    <string name="source_mine">мой</string>
     <string name="source_basic">база</string>
     <string name="source_store">магазин</string>
     <string name="hit_details">%1$s ккал • Б %2$s • Ж %3$s • У %4$s · %5$s</string>
-    <string name="search_online_row">🌐 Искать «%s» в интернете</string>
-    <string name="search_download_row">🛒 Больше товаров — скачать базу магазинных продуктов</string>
+    <string name="search_online_row">Искать «%s» в интернете</string>
+    <string name="search_download_row">Больше товаров — скачать базу магазинных продуктов</string>
 
     <!-- База магазинных товаров -->
-    <string name="menu_store_db">🛒 База магазинных товаров</string>
+    <string name="menu_store_db">База магазинных товаров</string>
     <string name="store_db_title">База магазинных товаров</string>
     <string name="store_db_offer">Офлайн-база товаров из российских магазинов: %1$d шт., скачивание %2$s МБ (обновлена %3$s).
 
@@ -255,7 +255,7 @@
 
     <!-- Экран добавления еды -->
     <string name="add_food_title">Добавить еду</string>
-    <string name="add_food_button">🔍 Добавить еду…</string>
+    <string name="add_food_button">Добавить еду</string>
     <string name="back">Назад</string>
     <string name="done">Готово</string>
     <string name="tab_recent">Недавние</string>
@@ -306,7 +306,7 @@
     <!-- Кнопки воды -->
     <string name="water_button">%1$s +%2$d</string>
     <string name="water_button_plain">+%d мл</string>
-    <string name="water_button_new">＋ Своя кнопка</string>
+    <string name="water_button_new">Своя кнопка</string>
     <string name="water_added">Вода +%d мл</string>
     <string name="water_button_new_title">Новая кнопка воды</string>
     <string name="water_button_edit_title">Кнопка воды</string>
@@ -339,5 +339,6 @@
     <string name="my_dish">Моё блюдо</string>
     <string name="repeat_meal">Повторить вчерашний %1$s · %2$d поз.</string>
     <string name="nothing_to_repeat">Нет новых записей для повтора</string>
-    <string name="eaten_total">Съедено %d ккал</string>
+    <string name="eaten_total">%d ккал</string>
+    <string name="eaten_label">Съедено за день</string>
 </resources>

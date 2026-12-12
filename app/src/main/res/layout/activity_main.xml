@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:paddingHorizontal="16dp"
+        android:paddingHorizontal="20dp"
         android:paddingTop="8dp"
         android:paddingBottom="12dp">
 
@@ -29,23 +29,24 @@
                 android:contentDescription="@string/menu_title"
                 android:src="@drawable/ic_menu" />
 
+            <TextView
+                android:id="@+id/dateText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="start|center_vertical"
+                android:paddingStart="8dp"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                tools:text="Сегодня" />
+
             <ImageButton
                 android:id="@+id/prevDayButton"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/prev_day"
-                android:src="@android:drawable/ic_media_previous" />
-
-            <TextView
-                android:id="@+id/dateText"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                tools:text="Сегодня" />
+                android:src="@drawable/ic_day_previous" />
 
             <ImageButton
                 android:id="@+id/nextDayButton"
@@ -53,12 +54,8 @@
                 android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/next_day"
-                android:src="@android:drawable/ic_media_next" />
+                android:src="@drawable/ic_day_next" />
 
-            <!-- Пустое место размером с кнопку меню, чтобы дата была по центру -->
-            <Space
-                android:layout_width="48dp"
-                android:layout_height="48dp" />
         </LinearLayout>
 
         <!-- Сводка дня: калории -->
@@ -69,14 +66,28 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/eatenText"
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                tools:text="Съедено 800 ккал" />
+                android:layout_weight="1.15"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/eaten_label"
+                    android:textColor="@color/secondary_ink"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/eatenText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="serif"
+                    android:textColor="@color/ink"
+                    android:textSize="34sp"
+                    tools:text="800 ккал" />
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -89,7 +100,7 @@
                     android:id="@+id/remainingText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textSize="17sp"
+                    android:textSize="15sp"
                     android:textStyle="bold"
                     tools:text="Осталось: 1200 ккал" />
 
@@ -106,7 +117,7 @@
                     android:id="@+id/proteinPerKgText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="#888888"
+                    android:textColor="@color/secondary_ink"
                     android:textSize="12sp"
                     tools:text="Белок: 1,4 г/кг • цель 2 г/кг" />
             </LinearLayout>
@@ -139,7 +150,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     app:trackCornerRadius="3dp"
-                    app:trackThickness="6dp" />
+                    app:trackThickness="3dp" />
             </LinearLayout>
 
             <LinearLayout
@@ -162,7 +173,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     app:trackCornerRadius="3dp"
-                    app:trackThickness="6dp" />
+                    app:trackThickness="3dp" />
             </LinearLayout>
 
             <LinearLayout
@@ -184,7 +195,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     app:trackCornerRadius="3dp"
-                    app:trackThickness="6dp" />
+                    app:trackThickness="3dp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -237,18 +248,15 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/addFoodButton"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
+                android:minHeight="54dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_search_field"
-                android:foreground="?attr/selectableItemBackground"
-                android:gravity="center_vertical"
-                android:paddingHorizontal="18dp"
                 android:text="@string/add_food_button"
-                android:textColor="#888888"
-                android:textSize="16sp" />
+                android:textSize="16sp"
+                app:cornerRadius="10dp" />
 
             <ImageButton
                 android:id="@+id/scanButton"
@@ -257,7 +265,7 @@
                 android:layout_marginStart="4dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/scan_button"
-                android:src="@android:drawable/ic_menu_camera" />
+                android:src="@drawable/ic_barcode" />
         </LinearLayout>
     </LinearLayout>
 

@@ -1,0 +1,9 @@
+<resources>
+    <color name="paper">#FAF8F3</color>
+    <color name="ink">#22241F</color>
+    <color name="secondary_ink">#5A6056</color>
+    <color name="rule">#D9DBD2</color>
+    <color name="diary_accent">#335642</color>
+    <color name="on_diary_accent">#FFFFFF</color>
+    <bool name="light_system_bars">true</bool>
+</resources>

@@ -459,7 +459,7 @@ class MainActivity : AppCompatActivity() {
         }
         val input = EditText(this).apply {
             hint = getString(R.string.dish_name_hint)
-            setText(resources.getStringArray(R.array.meals)[meal].substringAfter(' '))
+            setText(resources.getStringArray(R.array.meals)[meal])
             selectAll()
         }
         AlertDialog.Builder(this)
@@ -512,7 +512,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             getString(R.string.reminder_menu_off)
         }
-        navView.menu.findItem(R.id.menu_reminder).title = "⏰ $label"
+        navView.menu.findItem(R.id.menu_reminder).title = label
     }
 
     // ---------- Обновления ----------

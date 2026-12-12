@@ -84,7 +84,7 @@ class AddFoodAdapter(
                 )
             }
             is Row.RepeatMeal -> {
-                val mealName = context.resources.getStringArray(R.array.meals)[row.meal].substringAfter(' ').lowercase()
+                val mealName = context.resources.getStringArray(R.array.meals)[row.meal].lowercase()
                 holder.title.text = context.getString(R.string.repeat_meal, mealName, row.count)
                 holder.details.visibility = View.GONE
             }
