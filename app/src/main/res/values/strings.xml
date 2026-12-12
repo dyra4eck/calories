@@ -268,7 +268,7 @@
     <string name="portion_grams">%s г</string>
     <string name="portion_whole_dish">Всё блюдо, %s г</string>
     <string name="entry_added">Добавлено: %s</string>
-    <string name="dish_row_title">🍱 %s</string>
+    <string name="dish_row_title">%s · Моё блюдо</string>
     <string name="dish_row_details">всё блюдо %1$d ккал (%2$s г) · %3$s ккал/100 г</string>
 
     <!-- Полоски БЖУ на главном экране -->
@@ -334,4 +334,10 @@
     <string name="pick_ingredient_add">Добавить в блюдо</string>
     <string name="save_meal_as_dish">Сохранить приём пищи как блюдо</string>
     <string name="meal_empty">В этом приёме пищи пока нет записей</string>
+    <string name="quick_grams">+ %s г</string>
+    <string name="quick_add_desc">Добавить %1$s, %2$s г</string>
+    <string name="my_dish">Моё блюдо</string>
+    <string name="repeat_meal">Повторить вчерашний %1$s · %2$d поз.</string>
+    <string name="nothing_to_repeat">Нет новых записей для повтора</string>
+    <string name="eaten_total">Съедено %d ккал</string>
 </resources>

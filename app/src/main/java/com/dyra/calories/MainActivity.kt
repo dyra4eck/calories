@@ -19,7 +19,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import android.view.HapticFeedbackConstants
-import android.widget.ProgressBar
 import android.widget.Spinner
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
@@ -45,7 +44,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var dateText: TextView
     private lateinit var goalText: TextView
     private lateinit var remainingText: TextView
-    private lateinit var kcalRing: MacroRingView
+    private lateinit var eatenText: TextView
     private lateinit var proteinBar: LinearProgressIndicator
     private lateinit var fatBar: LinearProgressIndicator
     private lateinit var carbsBar: LinearProgressIndicator
@@ -57,7 +56,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var navView: NavigationView
     private lateinit var proteinPerKgText: TextView
     private lateinit var waterText: TextView
-    private lateinit var waterProgress: ProgressBar
     private lateinit var waterChips: ChipGroup
     private lateinit var entryList: RecyclerView
 
@@ -120,7 +118,7 @@ class MainActivity : AppCompatActivity() {
         dateText = findViewById(R.id.dateText)
         goalText = findViewById(R.id.goalText)
         remainingText = findViewById(R.id.remainingText)
-        kcalRing = findViewById(R.id.kcalRing)
+        eatenText = findViewById(R.id.eatenText)
         proteinBar = findViewById(R.id.proteinBar)
         fatBar = findViewById(R.id.fatBar)
         carbsBar = findViewById(R.id.carbsBar)
@@ -132,7 +130,6 @@ class MainActivity : AppCompatActivity() {
         navView = findViewById(R.id.navView)
         proteinPerKgText = findViewById(R.id.proteinPerKgText)
         waterText = findViewById(R.id.waterText)
-        waterProgress = findViewById(R.id.waterProgress)
 
         setUpDrawer()
         widenDrawerSwipeZone()
@@ -220,7 +217,7 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     // Возвращаем строку на место и открываем редактирование
                     adapter.rebuild()
-                    showEntryDialog(index)
+                    showEditEntryDialog(index)
                 }
             }
         }
@@ -332,8 +329,6 @@ class MainActivity : AppCompatActivity() {
             fmt(round1(ml / 1000.0)),
             fmt(round1(goal / 1000.0))
         ) + if (ml >= goal && goal > 0) " ✓" else ""
-        waterProgress.max = goal.coerceAtLeast(1)
-        waterProgress.progress = ml.coerceAtMost(goal)
     }
 
     private fun showWaterDialog() {
@@ -449,6 +444,7 @@ class MainActivity : AppCompatActivity() {
         }
         val gramsPattern = Regex("""\s*\((\d+(?:[.,]\d+)?) г\)$""")
         val components = mealEntries.map { entry ->
+            entry.portion?.let { return@map it }
             val match = gramsPattern.find(entry.name)
             val grams = match?.groupValues?.get(1)?.let { parseNum(it) }?.takeIf { it > 0 } ?: 100.0
             val name = if (match != null) entry.name.removeRange(match.range) else entry.name
@@ -645,7 +641,20 @@ class MainActivity : AppCompatActivity() {
 
     private fun showEditEntryDialog(position: Int) {
         if (position !in entries.indices) return
-        showEntryDialog(position)
+        val existing = entries[position]
+        val portion = existing.portion
+        if (portion == null) {
+            showEntryDialog(position)
+            return
+        }
+        val product = Product(portion.name, portion.kcal100, portion.protein100, portion.fat100,
+            portion.carbs100, lastGrams = portion.grams)
+        showPortionEditor(product, false, R.string.save, existing.meal) { grams, selectedMeal ->
+            entries[position] = portion.copy(grams = grams).toEntry(existing.time, selectedMeal ?: existing.meal)
+            store.save(date, entries)
+            adapter.rebuild()
+            refreshSummary()
+        }
     }
 
     /**
@@ -760,12 +769,7 @@ class MainActivity : AppCompatActivity() {
         val goals = store.goalsFor(date)
         val goal = goals.kcal
 
-        kcalRing.setData(
-            total.toDouble(),
-            goal.toDouble(),
-            total.toString(),
-            getString(R.string.ring_of, goal)
-        )
+        eatenText.text = getString(R.string.eaten_total, total)
         goalText.text = getString(R.string.goal_value, goal)
 
         val remaining = goal - total

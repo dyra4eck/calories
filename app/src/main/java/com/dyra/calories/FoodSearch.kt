@@ -8,7 +8,7 @@ import android.content.Context
  */
 class FoodSearch(context: Context) {
 
-    enum class Source { MINE, BASIC, STORE }
+    enum class Source { MINE, BASIC, STORE, DISH }
 
     data class Hit(val product: Product, val source: Source, val score: Int)
 
@@ -19,7 +19,12 @@ class FoodSearch(context: Context) {
         if (query.isEmpty) return emptyList()
 
         val hits = mutableListOf<Hit>()
-        val mine = Store(appContext).products()
+        val store = Store(appContext)
+        for (name in store.dishNames()) {
+            val score = query.score(FoodText.Indexed(name))
+            if (score > 0) store.dishProduct(name)?.let { hits.add(Hit(it, Source.DISH, score + 100)) }
+        }
+        val mine = store.products()
         val mineNames = mine.map { FoodText.normalize(it.name) }.toHashSet()
         val mineBarcodes = mine.mapNotNull { it.barcode }.toHashSet()
 

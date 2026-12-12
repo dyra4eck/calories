@@ -146,7 +146,8 @@ class Store(context: Context) {
                     fat = obj.optDouble("fat", 0.0),
                     carbs = obj.optDouble("carbs", 0.0),
                     // У старых записей приёма пищи нет — определяем по времени
-                    meal = if (obj.has("meal")) obj.getInt("meal") else mealForTime(time)
+                    meal = if (obj.has("meal")) obj.getInt("meal") else mealForTime(time),
+                    portion = obj.optJSONObject("portion")?.let(::readComponent)
                 )
             )
         }
@@ -165,6 +166,7 @@ class Store(context: Context) {
                     .put("fat", entry.fat)
                     .put("carbs", entry.carbs)
                     .put("meal", entry.meal)
+                    .put("portion", entry.portion?.let(::componentJson))
             )
         }
         return array
@@ -249,22 +251,31 @@ class Store(context: Context) {
         return obj.optJSONObject(name)?.optDouble("cooked", 0.0) ?: 0.0
     }
 
+    private fun readComponent(item: JSONObject) = DishComponent(
+        name = item.optString("n"),
+        grams = item.optDouble("g", 0.0),
+        kcal100 = item.optDouble("k", 0.0),
+        protein100 = item.optDouble("p", 0.0),
+        fat100 = item.optDouble("f", 0.0),
+        carbs100 = item.optDouble("c", 0.0)
+    )
+
+    private fun componentJson(component: DishComponent) =
+        JSONObject()
+            .put("n", component.name)
+            .put("g", component.grams)
+            .put("k", component.kcal100)
+            .put("p", component.protein100)
+            .put("f", component.fat100)
+            .put("c", component.carbs100)
+
     fun dishComponents(name: String): List<DishComponent> {
         val obj = JSONObject(prefs.getString("dishes", null) ?: return emptyList())
         val array = dishItems(obj, name) ?: return emptyList()
         val list = mutableListOf<DishComponent>()
         for (i in 0 until array.length()) {
             val item = array.getJSONObject(i)
-            list.add(
-                DishComponent(
-                    name = item.optString("n"),
-                    grams = item.optDouble("g", 0.0),
-                    kcal100 = item.optDouble("k", 0.0),
-                    protein100 = item.optDouble("p", 0.0),
-                    fat100 = item.optDouble("f", 0.0),
-                    carbs100 = item.optDouble("c", 0.0)
-                )
-            )
+            list.add(readComponent(item))
         }
         return list
     }
@@ -273,15 +284,7 @@ class Store(context: Context) {
         val obj = JSONObject(prefs.getString("dishes", null) ?: "{}")
         val array = JSONArray()
         for (component in components) {
-            array.put(
-                JSONObject()
-                    .put("n", component.name)
-                    .put("g", component.grams)
-                    .put("k", component.kcal100)
-                    .put("p", component.protein100)
-                    .put("f", component.fat100)
-                    .put("c", component.carbs100)
-            )
+            array.put(componentJson(component))
         }
         obj.put(name, JSONObject().put("items", array).put("cooked", cookedGrams))
         prefs.edit().putString("dishes", obj.toString()).apply()

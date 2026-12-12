@@ -69,10 +69,14 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <com.dyra.calories.MacroRingView
-                android:id="@+id/kcalRing"
-                android:layout_width="96dp"
-                android:layout_height="96dp" />
+            <TextView
+                android:id="@+id/eatenText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                tools:text="Съедено 800 ккал" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -200,30 +204,21 @@
                 android:textSize="14sp"
                 tools:text="💧 0,75 / 2 л" />
 
-            <com.google.android.material.progressindicator.LinearProgressIndicator
-                android:id="@+id/waterProgress"
+            <HorizontalScrollView
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
                 android:layout_weight="1"
-                app:indicatorColor="#2196F3"
-                app:trackCornerRadius="3dp"
-                app:trackThickness="6dp" />
-        </LinearLayout>
-
-        <!-- Свои кнопки воды: нажатие — добавить, долгое — изменить -->
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:scrollbars="none">
-
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/waterChips"
-                android:layout_width="wrap_content"
+                android:layout_marginStart="8dp"
                 android:layout_height="wrap_content"
-                app:chipSpacingHorizontal="6dp"
-                app:singleLine="true" />
-        </HorizontalScrollView>
+                android:scrollbars="none">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/waterChips"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:chipSpacingHorizontal="6dp"
+                    app:singleLine="true" />
+            </HorizontalScrollView>
+        </LinearLayout>
 
         <!-- Дневник по приёмам пищи -->
         <androidx.recyclerview.widget.RecyclerView

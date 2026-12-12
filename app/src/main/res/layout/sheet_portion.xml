@@ -72,6 +72,12 @@
             app:singleLine="true" />
     </HorizontalScrollView>
 
+    <Spinner
+        android:id="@+id/portionMeal"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:visibility="gone" />
+
     <com.google.android.material.button.MaterialButton
         android:id="@+id/portionAdd"
         android:layout_width="match_parent"

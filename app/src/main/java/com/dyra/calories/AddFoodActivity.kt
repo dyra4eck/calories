@@ -9,8 +9,6 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
-import android.view.WindowManager
-import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.PopupMenu
@@ -20,9 +18,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.snackbar.Snackbar
@@ -125,7 +120,10 @@ class AddFoodActivity : AppCompatActivity() {
         val mealChips = findViewById<ChipGroup>(R.id.mealChips)
         mealChips.check(mealChipIds[meal])
         mealChips.setOnCheckedStateChangeListener { _, checkedIds ->
-            checkedIds.firstOrNull()?.let { id -> meal = mealChipIds.indexOf(id).coerceAtLeast(0) }
+            checkedIds.firstOrNull()?.let { id ->
+                meal = mealChipIds.indexOf(id).coerceAtLeast(0)
+                if (::adapter.isInitialized && searchField.text.isEmpty()) showDefaultList()
+            }
         }
 
         tabChips.setOnCheckedStateChangeListener { _, _ -> showDefaultList() }
@@ -136,7 +134,9 @@ class AddFoodActivity : AppCompatActivity() {
             findViewById<View>(R.id.moreButton).visibility = View.GONE
         }
 
-        adapter = AddFoodAdapter(::onRowClicked, ::onRowLongClicked)
+        adapter = AddFoodAdapter(::onRowClicked, ::onRowLongClicked, allowQuickAdd = !pickMode) {
+            addPortion(it, it.lastGrams, isDish = false)
+        }
         resultsList.layoutManager = LinearLayoutManager(this)
         resultsList.adapter = adapter
 
@@ -151,9 +151,6 @@ class AddFoodActivity : AppCompatActivity() {
 
         if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_SCAN, false)) {
             startScan()
-        } else {
-            searchField.requestFocus()
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         }
     }
 
@@ -199,10 +196,15 @@ class AddFoodActivity : AppCompatActivity() {
                 .map { AddFoodAdapter.Row.Food(it, FoodSearch.Source.MINE) }
             emptyRes = R.string.recent_empty
         }
-        adapter.submit(rows)
+        val repeat = if (!pickMode && tabChips.checkedChipId != R.id.tabDishes) {
+            val count = yesterdayToCopy(meal).size
+            if (count > 0) listOf(AddFoodAdapter.Row.RepeatMeal(meal, count)) else emptyList()
+        } else emptyList()
+        val visibleRows = repeat + rows
+        adapter.submit(visibleRows)
         emptyText.setText(emptyRes)
-        emptyText.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
-        resultsList.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
+        emptyText.visibility = if (visibleRows.isEmpty()) View.VISIBLE else View.GONE
+        resultsList.visibility = if (visibleRows.isEmpty()) View.GONE else View.VISIBLE
     }
 
     /** Поиск с небольшой задержкой, чтобы не искать на каждую букву. */
@@ -227,7 +229,10 @@ class AddFoodActivity : AppCompatActivity() {
 
     private fun showResults(text: String, hits: List<FoodSearch.Hit>) {
         val rows = mutableListOf<AddFoodAdapter.Row>()
-        hits.mapTo(rows) { AddFoodAdapter.Row.Food(it.product, it.source) }
+        hits.mapTo(rows) {
+            if (it.source == FoodSearch.Source.DISH) AddFoodAdapter.Row.Dish(it.product)
+            else AddFoodAdapter.Row.Food(it.product, it.source)
+        }
         rows.add(AddFoodAdapter.Row.Online(text))
         if (!StoreFoods.isInstalled(this)) rows.add(AddFoodAdapter.Row.DownloadStore)
         adapter.submit(rows)
@@ -240,6 +245,7 @@ class AddFoodActivity : AppCompatActivity() {
         when (row) {
             is AddFoodAdapter.Row.Food -> showPortion(row.product, isDish = false)
             is AddFoodAdapter.Row.Dish -> showPortion(row.product, isDish = true)
+            is AddFoodAdapter.Row.RepeatMeal -> copyYesterday(row.meal)
             is AddFoodAdapter.Row.Online ->
                 OnlineSearchDialog.runSearch(this, row.query) { product -> saveNewProduct(product) }
             AddFoodAdapter.Row.DownloadStore -> StoreFoodsDialog.show(this)
@@ -257,89 +263,8 @@ class AddFoodActivity : AppCompatActivity() {
     // ---------- Порция ----------
 
     private fun showPortion(product: Product, isDish: Boolean) {
-        val dialog = BottomSheetDialog(this)
-        val view = LayoutInflater.from(this).inflate(R.layout.sheet_portion, null)
-        dialog.setContentView(view)
-
-        val gramsInput = view.findViewById<EditText>(R.id.portionGrams)
-        val result = view.findViewById<TextView>(R.id.portionResult)
-        val addButton = view.findViewById<MaterialButton>(R.id.portionAdd)
-        if (pickMode) addButton.setText(R.string.pick_ingredient_add)
-
-        view.findViewById<TextView>(R.id.portionName).text = product.name
-        view.findViewById<TextView>(R.id.portionPer100).text = getString(
-            R.string.product_info,
-            fmt(product.kcal100),
-            fmt(product.protein100),
-            fmt(product.fat100),
-            fmt(product.carbs100)
-        )
-
-        fun refresh() {
-            val grams = parseNum(gramsInput.text.toString())
-            if (grams == null || grams <= 0) {
-                result.text = ""
-                addButton.isEnabled = false
-                return
-            }
-            val factor = grams / 100.0
-            result.text = getString(
-                R.string.portion_result,
-                (product.kcal100 * factor).roundToInt(),
-                fmt(round1(product.protein100 * factor)),
-                fmt(round1(product.fat100 * factor)),
-                fmt(round1(product.carbs100 * factor))
-            )
-            addButton.isEnabled = true
-        }
-
-        val quick = view.findViewById<ChipGroup>(R.id.portionQuick)
-        val presets = mutableListOf<Pair<String, Double>>()
-        if (isDish) presets.add(getString(R.string.portion_whole_dish, fmt(product.lastGrams)) to product.lastGrams)
-        listOf(50.0, 100.0, 150.0, 200.0, 250.0).mapTo(presets) { getString(R.string.portion_grams, fmt(it)) to it }
-        for ((label, grams) in presets) {
-            quick.addView(Chip(this).apply {
-                text = label
-                setOnClickListener {
-                    gramsInput.setText(fmt(grams))
-                    gramsInput.setSelection(gramsInput.text.length)
-                }
-            })
-        }
-
-        gramsInput.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-            override fun afterTextChanged(s: Editable?) = refresh()
-        })
-        val defaultGrams = if (product.lastGrams > 0) product.lastGrams else 100.0
-        gramsInput.setText(fmt(defaultGrams))
-        gramsInput.selectAll()
-
-        fun submit() {
-            val grams = parseNum(gramsInput.text.toString()) ?: return
-            if (grams <= 0) return
-            addPortion(product, grams, isDish)
-            dialog.dismiss()
-        }
-        addButton.setOnClickListener { submit() }
-        gramsInput.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                submit()
-                true
-            } else {
-                false
-            }
-        }
-
-        dialog.window?.setSoftInputMode(
-            WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or
-                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-        )
-        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
-        dialog.behavior.skipCollapsed = true
-        dialog.show()
-        gramsInput.requestFocus()
+        val label = if (pickMode) R.string.pick_ingredient_add else R.string.add_word
+        showPortionEditor(product, isDish, label) { grams, _ -> addPortion(product, grams, isDish) }
     }
 
     private fun addPortion(product: Product, grams: Double, isDish: Boolean) {
@@ -358,23 +283,17 @@ class AddFoodActivity : AppCompatActivity() {
             finish()
             return
         }
-        val factor = grams / 100.0
-        val entry = Entry(
-            name = "${product.name} (${fmt(grams)} г)",
-            kcal = (product.kcal100 * factor).roundToInt(),
-            time = LocalTime.now().format(timeFormat),
-            protein = round1(product.protein100 * factor),
-            fat = round1(product.fat100 * factor),
-            carbs = round1(product.carbs100 * factor),
-            meal = meal
+        val portion = Store.DishComponent(
+            product.name, grams, product.kcal100, product.protein100, product.fat100, product.carbs100
         )
+        val entry = portion.toEntry(LocalTime.now().format(timeFormat), meal)
         appendEntries(listOf(entry))
         if (!isDish) store.rememberProduct(product, grams)
         searchField.text.clear()
         if (searchField.text.isEmpty()) showDefaultList()
 
         Snackbar.make(resultsList, getString(R.string.entry_added, entry.name), Snackbar.LENGTH_LONG)
-            .setAction(R.string.undo) { removeEntry(entry) }
+            .setAction(R.string.undo) { removeEntries(listOf(entry)) }
             .show()
     }
 
@@ -388,14 +307,17 @@ class AddFoodActivity : AppCompatActivity() {
         WidgetProvider.updateAll(this)
     }
 
-    private fun removeEntry(entry: Entry) {
+    private fun removeEntries(added: List<Entry>) {
         val list = store.entriesFor(date)
-        val index = list.lastIndexOf(entry)
-        if (index < 0) return
-        list.removeAt(index)
+        for (entry in added.asReversed()) {
+            val index = list.lastIndexOf(entry)
+            if (index < 0) continue
+            list.removeAt(index)
+            addedCount--
+            addedKcal -= entry.kcal
+        }
         store.save(date, list)
-        addedCount--
-        addedKcal -= entry.kcal
+        if (searchField.text.isEmpty()) showDefaultList()
         updateHeader()
         WidgetProvider.updateAll(this)
     }
@@ -455,14 +377,21 @@ class AddFoodActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun copyYesterday() {
-        val yesterday = store.entriesFor(date.minusDays(1))
-        if (yesterday.isEmpty()) {
-            Toast.makeText(this, R.string.yesterday_empty, Toast.LENGTH_SHORT).show()
+    private fun yesterdayToCopy(selectedMeal: Int?): List<Entry> {
+        return entriesToRepeat(store.entriesFor(date.minusDays(1)), store.entriesFor(date), selectedMeal)
+    }
+
+    private fun copyYesterday(selectedMeal: Int? = null) {
+        val added = yesterdayToCopy(selectedMeal)
+        if (added.isEmpty()) {
+            Toast.makeText(this, R.string.nothing_to_repeat, Toast.LENGTH_SHORT).show()
             return
         }
-        appendEntries(yesterday)
-        Toast.makeText(this, getString(R.string.entries_added, yesterday.size), Toast.LENGTH_SHORT).show()
+        appendEntries(added)
+        if (searchField.text.isEmpty()) showDefaultList()
+        Snackbar.make(resultsList, getString(R.string.entries_added, added.size), Snackbar.LENGTH_LONG)
+            .setAction(R.string.undo) { removeEntries(added) }
+            .show()
     }
 
     // ---------- Штрих-коды и новые продукты ----------
